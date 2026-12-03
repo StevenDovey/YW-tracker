@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- #04.12.26 #77 -->
+<!-- #04.12.26 #79 -->
 <!-- Copyright (c) 2026 Bioeconomy Science Institute. All rights reserved. Proprietary and confidential. No copying, modification, reverse engineering or publication without the prior written permission of BSI. See licence.html. -->
 <html lang="en">
 <head>
@@ -115,8 +115,8 @@ input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9a
     <div class="checks"><span class="sub">See-through</span><label><input id="o-ground" type="checkbox"> Ground</label><label><input id="o-trunk" type="checkbox"> Trunks</label></div>
     <span class="sub">Opacity</span>
     <div class="row"><span>Crowns</span><input id="o-crown" type="range" min="0" max="1" step="0.05" value="0.55"></div>
-    <div class="row"><span>Thinned</span><input id="o-thin" type="range" min="0" max="1" step="0.05" value="0.6"></div>
-    <div class="row"><span>Dead</span><input id="o-dead" type="range" min="0" max="1" step="0.05" value="0.6"></div>
+    <div class="row"><span>Thinned</span><input id="o-thin" type="range" min="0" max="1" step="0.05" value="0.2"></div>
+    <div class="row"><span>Dead</span><input id="o-dead" type="range" min="0" max="1" step="0.05" value="0.2"></div>
   </div></details>
 </aside>
 <div id="right">
@@ -766,7 +766,7 @@ function buildRootArch(d) {
         az: L.azimuth[j], dip: L.dip[j], bendAz: L.bend_az[j], bendDip: L.bend_dip[j],
         sink: [L.sink1_at[j], L.sink2_at[j]], sinkDepth: [L.sink1_depth[j], L.sink2_depth[j]],
         sinkTilt: [L.sink1_tilt[j], L.sink2_tilt[j]], sinkAz: [L.sink1_az[j], L.sink2_az[j]], maxDepth: L.max_depth[j],
-        origin: L.origin[j], reach: L.reach[j],
+        origin: L.origin[j], reach: L.reach[j], index: j,
         branchAge: L.branch_age[j], branchAt: L.branch_at[j], branchAz: L.branch_az[j], branchLen: L.branch_len[j]
       });
     }
@@ -778,7 +778,59 @@ function buildRootArch(d) {
     segCap += 2 + lat.length;
     tipCap += lat.length * 4 + drop.length * 4;
   }
-  return { trees, segCap, tipCap, maxFine: R.fine.at[0].length };
+  return { trees, segCap, tipCap, maxFine: R.fine.at[0].length, latReach: lateralReach(d) };
+}
+
+// Lateral reach (m) of every lateral in every month.
+// The stand's mean reach follows CABALA root spread (build_tree_json.R reach_within, reach_between).
+// Each lateral may reach half way to the nearest live tree in its direction, so when a neighbour is thinned or dies
+// the lateral has room again and takes the growth CABALA then gives the stand. A lateral never shortens.
+function lateralReach(d) {
+  const R = d.roots, n = d.trees.length, m = d.dates.length, nLat = R.lat_start[n];
+  const within = d.spacing.within_rows_m, between = d.spacing.between_rows_m;
+  const x = d.trees.map((t) => t.x ?? t.col * within), z = d.trees.map((t) => t.z ?? t.row * between);
+  const sector = Math.PI / 6, radius = 6 * Math.max(within, between);
+  // Neighbours of each tree within the search radius, nearest first
+  const near = [];
+  for (let i = 0; i < n; i++) {
+    const list = [];
+    for (let t = 0; t < n; t++) {
+      const dist = Math.hypot(x[t] - x[i], z[t] - z[i]);
+      if (t !== i && dist <= radius) list.push({ t, dist, az: Math.atan2(z[t] - z[i], x[t] - x[i]) });
+    }
+    near.push(list.sort((a, b) => a.dist - b.dist));
+  }
+  const reach = new Float32Array(nLat * m), room = new Float32Array(nLat), limit = new Float32Array(nLat), gap = new Float32Array(nLat);
+  for (let k = 0; k < m; k++) {
+    const a = R.reach_within[k] / 100, b = R.reach_between[k] / 100;
+    const changed = k === 0 || d.alive.some((row) => row[k] !== row[k - 1]);
+    let have = 0, count = 0, totalRoom = 0;
+    for (let i = 0; i < n; i++) {
+      for (let j = R.lat_start[i]; j < R.lat_start[i + 1]; j++) {
+        const before = k > 0 ? reach[j * m + k - 1] : 0;
+        reach[j * m + k] = before;
+        if (d.alive[i][k] !== 1) continue;
+        const az = R.lat.azimuth[j];
+        if (changed) {
+          const hit = near[i].find((nb) => d.alive[nb.t][k] === 1 && Math.abs(Math.atan2(Math.sin(nb.az - az), Math.cos(nb.az - az))) <= sector);
+          gap[j] = hit ? hit.dist / 2 : 0;
+        }
+        // No live tree that way within the search radius (plot edge): the stand's own spread in that direction
+        const ca = Math.cos(az) * b, sa = Math.sin(az) * a;
+        limit[j] = gap[j] > 0 ? gap[j] : a * b / Math.sqrt(ca * ca + sa * sa);
+        room[j] = Math.max(limit[j] - before, 0);
+        have += before; count++; totalRoom += room[j];
+      }
+    }
+    const short = Math.sqrt(a * b) * count - have;
+    if (short <= 0 || totalRoom <= 0) continue;
+    const share = Math.min(1, short / totalRoom);
+    for (let i = 0; i < n; i++) {
+      if (d.alive[i][k] !== 1) continue;
+      for (let j = R.lat_start[i]; j < R.lat_start[i + 1]; j++) reach[j * m + k] += share * room[j];
+    }
+  }
+  return reach;
 }
 
 function coneRadius(vol, len, tip) {
@@ -826,11 +878,10 @@ function updateRoots(k) {
     let vUnder = vTap - Math.PI * rTap * rTap * tapLen * 1.75 / 3;
     const vSink = RD.v_sink[i][k] / 1e6, vLat = RD.v_lat[i][k] / 1e6;
     const vSinkStump = k8 < 0 || k <= k8 ? vSink : Math.min(RD.v_sink[i][k8] / 1e6, vSink);
-    const crownReach = d.cw_max[i][k] / 100;
     const geoms = [];
     for (const l of T.lat) {
       // Laterals leave the bole at different depths; deeper ones are shorter.
-      const reach = crownReach * l.reach;
+      const reach = Math.max(R.latReach[l.index * d.dates.length + k] * l.reach, 0.05);
       const len1 = reach * split, len2 = reach - len1;
       const startDepth = l.origin * boleLen, ly = y0 - startDepth;
       const c = Math.cos(l.az), s = Math.sin(l.az);
