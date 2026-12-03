@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- #04.12.26 #76 -->
+<!-- #04.12.26 #77 -->
 <!-- Copyright (c) 2026 Bioeconomy Science Institute. All rights reserved. Proprietary and confidential. No copying, modification, reverse engineering or publication without the prior written permission of BSI. See licence.html. -->
 <html lang="en">
 <head>
@@ -133,7 +133,7 @@ input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9a
   <button id="play">Play</button>
   <input id="month" type="range" min="0" max="0" value="0">
   <span id="date"></span>
-  <select id="speed"><option value="1">1 month/s</option><option value="2">2 months/s</option><option value="5" selected>5 months/s</option><option value="10">10 months/s</option><option value="20">20 months/s</option></select>
+  <select id="speed"><option value="12" selected>12-month steps</option><option value="24">24-month steps</option></select>
 </div>
 <div id="datasets"></div>
 <div id="credit"><button id="sources-open" type="button">Sources</button> <a href="licence.html" target="_blank" rel="noopener">&copy; 2026 Bioeconomy Science Institute. All rights reserved.</a></div>
@@ -526,7 +526,7 @@ function load(d) {
   el("sitemeta").textContent = n + " trees planted";
   el("site-card").style.display = "block";
   el("message").style.display = "none";
-  month = 0;
+  month = m - 1;
   rendered = -1;
   setCamera("iso");
 }
@@ -1032,8 +1032,9 @@ function animate(now) {
   lastT = now;
   if (data) {
     if (playing) {
-      acc += dt * parseFloat(el("speed").value);
-      while (acc >= 1) { month++; acc -= 1; }
+      // One step a second, of 12 or 24 months
+      acc += dt;
+      while (acc >= 1) { month += parseInt(el("speed").value, 10); acc -= 1; }
       if (month >= data.dates.length - 1) {
         month = data.dates.length - 1;
         playing = false;
