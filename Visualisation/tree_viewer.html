@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- #03.12.26 #64 -->
+<!-- #04.12.26 #65 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -455,7 +455,7 @@ function load(d) {
 
   el("month").max = m - 1;
   // Shown as data type and site number only, so the trial code stays private.
-  el("site").textContent = d.scenario.replace(/^FR380_(\d+)_\d+$/, "CABALA Site $1").replace(/^PSP FR 380\/ (\d+) \d+\/ (\d+)$/, "Measured Site $1-$2");
+  el("site").textContent = d.scenario.replace(/^FR380_(\d+)_\d+$/, "CABALA Site $1").replace(/^PSP FR 380\/ ?(\d+) \d+\/ ?(\d+)$/, "Measured Site $1-$2");
   el("sitemeta").textContent = n + " trees planted";
   el("site-card").style.display = "block";
   el("message").style.display = "none";
