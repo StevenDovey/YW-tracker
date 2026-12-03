@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<!-- #03.12.26 #64 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CABALA tree viewer</title>
+<style>
+:root { --side: 290px; --card: rgba(166,166,166,0.94); --chart: rgba(215,215,215,0.94); --line: #c9e6d6; --text: #00424a; --muted: #1f4a4f; --teal: #00424a; --mint: #80ffb4; --pale: #d3ffe5; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #4b637c; font-family: Poppins, "Segoe UI", Arial, sans-serif; color: var(--text); font-size: 13px; }
+#view { position: absolute; inset: 0; }
+button, select { font: inherit; padding: 4px 10px; border: 1px solid var(--teal); border-radius: 5px; background: var(--pale); color: var(--teal); cursor: pointer; }
+button:hover { background: var(--mint); }
+input[type=checkbox] { accent-color: var(--teal); }
+input[type=range] { accent-color: var(--teal); }
+#brand { position: absolute; top: 12px; left: 12px; width: var(--side); box-sizing: border-box; background: var(--teal); border-radius: 10px; padding: 10px 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+#brand img { display: block; height: 46px; }
+#side { position: absolute; top: 86px; max-height: calc(100% - 280px); left: 12px; width: var(--side); background: var(--card); border-radius: 10px; overflow-y: auto; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+#site-card { display: none; position: absolute; top: 12px; left: calc(50% + (var(--side) + 24px - 324px) / 2); transform: translateX(-50%); background: var(--card); border-radius: 10px; padding: 6px 22px; text-align: center; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+#site { font-size: 24px; font-weight: 600; line-height: 1.2; }
+#sitemeta { color: var(--muted); font-size: 12px; }
+details { border-bottom: 1px solid var(--line); }
+summary { padding: 6px 12px; font-weight: 600; color: var(--teal); cursor: pointer; list-style: none; }
+summary::before { content: "\25B8  "; color: var(--muted); }
+details[open] summary::before { content: "\25BE  "; }
+.group { padding: 0 12px 8px; display: grid; gap: 5px; }
+.row { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 6px; }
+.row > span:first-child { color: var(--muted); }
+.row input[type=range] { width: 100%; }
+.row select { padding: 2px 6px; }
+input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9aa5b1; border-radius: 3px; background: none; vertical-align: middle; }
+.swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+.swatches label { display: flex; align-items: center; gap: 6px; }
+.checks { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.checks.two { display: grid; grid-template-columns: 1fr 1fr; }
+.sub { color: var(--muted); font-size: 11px; }
+.key { color: var(--muted); font-size: 11px; }
+.buttons { display: flex; gap: 4px; }
+.buttons button { font-size: 11px; padding: 1px 6px; }
+#datasets { position: absolute; left: 12px; bottom: 28px; width: calc(var(--side) - 24px); background: var(--card); border-radius: 10px; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 12px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+#datasets label { font-size: 12px; color: var(--muted); }
+#datasets select { font-size: 12px; padding: 1px 4px; }
+#credit { position: absolute; right: 14px; bottom: 6px; font-size: 10px; color: var(--pale); line-height: 12px; }
+#right { position: absolute; top: 12px; right: 12px; width: 300px; box-sizing: content-box; padding: 0 6px 6px 6px; max-height: calc(100vh - 84px); overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+#stats, #legend { width: 140px; }
+#violins { background: var(--chart); border-radius: 8px; padding: 4px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+#violins canvas { display: block; }
+#stats, #legend { background: var(--chart); border-radius: 8px; padding: 5px 10px; line-height: 1.35; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+#stats .rows { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
+#stats .rows span:nth-child(odd) { color: var(--muted); }
+#stats .rows span:nth-child(even) { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+#legend { line-height: 1.55; }
+#logs { width: 300px; box-sizing: border-box; flex-shrink: 0; background: var(--chart); border-radius: 8px; padding: 10px 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); font-variant-numeric: tabular-nums; }
+#logs h4 { margin: 0 0 8px; font-size: 12px; }
+#logs .lg { display: grid; grid-template-columns: 1fr 70px 80px; align-items: center; column-gap: 10px; padding: 2px 0; line-height: 1.4; white-space: nowrap; }
+#logs .lg span:first-child { color: var(--muted); }
+#logs .lg span:not(:first-child) { text-align: right; font-weight: 600; }
+#logs .hd span { font-weight: 600; color: var(--text); font-size: 11px; }
+#logs .tot { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
+#legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+#transport { position: absolute; left: calc(var(--side) + 24px); right: 12px; bottom: 28px; background: var(--card); border-radius: 10px; padding: 4px 10px; display: flex; align-items: center; gap: 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+#month { flex: 1; min-width: 120px; }
+#date { min-width: 170px; font-variant-numeric: tabular-nums; }
+#message { position: absolute; top: 45%; left: calc(50% + (var(--side) + 24px - 324px) / 2); transform: translate(-50%, -50%); background: var(--card); padding: 14px 20px; border-radius: 8px; font-size: 15px; }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap">
+</head>
+<body>
+<div id="view"></div>
+<div id="brand"><img src="img/BSI_Ingoa_Logo.png" alt="Bioeconomy Science Institute"></div>
+<div id="site-card"><div id="site"></div><div id="sitemeta"></div></div>
+<aside id="side">
+  <details open><summary>Sun</summary><div class="group">
+    <div class="row"><span>Month</span><span><button id="sm-prev">&#9664;</button> <b id="sm-label" style="display:inline-block;min-width:2.6em;text-align:center">Jan</b> <button id="sm-next">&#9654;</button></span></div>
+    <div class="row"><span>Time <b id="hour-label" style="color:var(--text)">12:00</b></span><input id="hour" type="range" min="4" max="20" step="0.25" value="12"></div>
+    <div id="sun-info" style="color:var(--muted)"></div>
+  </div></details>
+  <details open><summary>Display</summary><div class="group">
+    <div class="row"><span>Colour by</span><select id="colour"><option value="pop">Population</option><option value="ht">Height</option></select></div>
+    <div class="row"><span>Wood <b id="thick-label" style="color:var(--text)">x1</b></span><input id="thick" type="range" min="1" max="3" step="0.25" value="1"></div>
+    <div class="row"><span>Branch <b id="bthick-label" style="color:var(--text)">x1</b></span><input id="bthick" type="range" min="1" max="3" step="0.25" value="1"></div>
+    <div class="row"><span>Branch death</span><select id="mortality"><option value="cabala">CABALA crown base</option><option value="blossim">Blossim</option></select></div>
+    <div class="checks two">
+      <label><input id="ghost" type="checkbox" checked> Thinned, dead</label>
+      <label><input id="show-branches" type="checkbox" checked> Branches</label>
+      <label><input id="show-roots" type="checkbox"> Roots</label>
+      <label><input id="show-defects" type="checkbox"> Defects</label>
+      <label><input id="show-grades" type="checkbox"> Log grades</label>
+    </div>
+    <div id="defect-key" class="key"><span style="color:#d32f2f">&#9632;</span> fork <span style="color:#8e24aa">&#9632;</span> broken top <span style="color:#ef6c00">&#9632;</span> crook <span style="color:#1e88e5">&#9632;</span> large knots</div>
+    <div id="grade-key" class="key"></div>
+    <div class="buttons"><button id="cam-iso">Isometric</button><button id="cam-top">Top</button><button id="cam-side">Side</button></div>
+  </div></details>
+  <details><summary>Colours</summary><div class="group">
+    <div class="swatches">
+      <label><input id="c-sky" type="color" value="#4b637c">Sky</label>
+      <label><input id="c-ground" type="color" value="#3c321e">Ground</label>
+      <label><input id="c-trunk" type="color" value="#5a3d28">Trunks</label>
+      <label><input id="c-root" type="color" value="#8b6b4a">Roots</label>
+      <label><input id="c-pop1" type="color" value="#1b5e20">Crowns</label>
+      <label><input id="c-pop2" type="color" value="#7cb342">Selfed</label>
+      <label><input id="c-thin" type="color" value="#d9822b">Thinned</label>
+      <label><input id="c-dead" type="color" value="#ff0000">Dead</label>
+    </div>
+    <div class="checks"><span class="sub">See-through</span><label><input id="o-ground" type="checkbox"> Ground</label><label><input id="o-trunk" type="checkbox"> Trunks</label></div>
+    <span class="sub">Opacity</span>
+    <div class="row"><span>Crowns</span><input id="o-crown" type="range" min="0" max="1" step="0.05" value="0.55"></div>
+    <div class="row"><span>Thinned</span><input id="o-thin" type="range" min="0" max="1" step="0.05" value="0.6"></div>
+    <div class="row"><span>Dead</span><input id="o-dead" type="range" min="0" max="1" step="0.05" value="0.6"></div>
+  </div></details>
+</aside>
+<div id="right">
+<div id="stats"></div>
+<div id="legend">
+  <div><i id="lg-alive" style="background:#1b5e20"></i>Alive</div>
+  <div><i id="lg-thin" style="background:#d9822b"></i>Thinned</div>
+  <div><i id="lg-dead" style="background:#ff0000"></i>Dead</div>
+</div>
+<div id="violins"><canvas id="vc-dbh" width="300" height="150"></canvas><canvas id="vc-ht" width="300" height="150"></canvas></div>
+<div id="logs" hidden></div>
+</div>
+<div id="transport">
+  <button id="play">Play</button>
+  <input id="month" type="range" min="0" max="0" value="0">
+  <span id="date"></span>
+  <select id="speed"><option value="1">1 month/s</option><option value="2">2 months/s</option><option value="5" selected>5 months/s</option><option value="10">10 months/s</option><option value="20">20 months/s</option></select>
+</div>
+<div id="datasets"></div>
+<div id="credit">&copy; 2026 Bioeconomy Science Institute</div>
+<div id="message">Choose a dataset (bottom left) to start.</div>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="data/index.js"></script>
+<script>
+const viewEl = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+viewEl.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x4b637c);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 4000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI - 0.02;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8d7b5a, 0.9));
+const sun = new THREE.DirectionalLight(0xfff4e0, 0.95);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+scene.add(sun, sun.target);
+
+function hash(a, b, c) {
+  const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+function makeCrownGeometry() {
+  const pos = [], colr = [];
+  const tri = (p, q, r) => { [p, q, r].forEach((v) => { pos.push(v[0], v[1], v[2]); colr.push(v[3], v[3], v[3]); }); };
+  const plume = (sx, sy, sz, dx, dz, slope, len, width, thick, seed) => {
+    const tip = [sx + dx * len, sy + slope * len, sz + dz * len, 1];
+    const mx = sx + dx * len * 0.45, my = sy + slope * len * 0.45, mz = sz + dz * len * 0.45;
+    const s0 = [sx, sy, sz, 0.4 + 0.1 * seed];
+    const sh = 0.78 + 0.2 * seed;
+    const a = [mx - dz * width, my, mz + dx * width, sh];
+    const b = [mx + dz * width, my, mz - dx * width, sh];
+    const c = [mx, my + thick * 0.6, mz, sh];
+    const d = [mx, my - thick, mz, sh - 0.12];
+    tri(s0, a, c); tri(s0, c, b); tri(s0, b, d); tri(s0, d, a);
+    tri(tip, c, a); tri(tip, b, c); tri(tip, d, b); tri(tip, a, d);
+  };
+  const whorls = 16;
+  for (let i = 0; i < whorls; i++) {
+    const t = i / (whorls - 1);
+    const y = -1 + 1.85 * t;
+    const reach = Math.pow(1 - t, 0.75) * 0.95 + 0.06;
+    const nb = t < 0.7 ? 5 : 4;
+    const a0 = hash(i, 1, 7) * 2 * Math.PI;
+    for (let k = 0; k < nb; k++) {
+      const ang = a0 + k * 2 * Math.PI / nb + (hash(i, k, 3) - 0.5) * 0.5;
+      const len = reach * (0.85 + 0.3 * hash(i, k, 5));
+      const slope = -0.12 + 0.55 * t;
+      const seed = hash(i, k, 9);
+      const dx = Math.cos(ang), dz = Math.sin(ang);
+      const wd = 0.14 * len + 0.05;
+      plume(dx * 0.05, y, dz * 0.05, dx, dz, slope, len, wd, 0.07, seed);
+      [-1, 1].forEach((side) => {
+        const r = ang + side * 0.6;
+        const ex = Math.cos(r), ez = Math.sin(r);
+        plume(dx * 0.05 + dx * len * 0.45, y + slope * len * 0.45, dz * 0.05 + dz * len * 0.45, ex, ez, slope, len * 0.55, wd * 0.6, 0.05, hash(i, k, 11 + side));
+      });
+    }
+  }
+  const ring = [[0.1, 0.7, 0], [0, 0.7, 0.1], [-0.1, 0.7, 0], [0, 0.7, -0.1]];
+  for (let j = 0; j < 4; j++) {
+    const p = ring[j], q2 = ring[(j + 1) % 4];
+    tri([0, 1, 0, 1], [p[0], p[1], p[2], 0.8], [q2[0], q2[1], q2[2], 0.8]);
+  }
+  let maxH = 0, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < pos.length; i += 3) {
+    maxH = Math.max(maxH, Math.abs(pos[i]), Math.abs(pos[i + 2]));
+    minY = Math.min(minY, pos[i + 1]);
+    maxY = Math.max(maxY, pos[i + 1]);
+  }
+  const cy = (minY + maxY) / 2, sy = 2 / (maxY - minY);
+  for (let i = 0; i < pos.length; i += 3) {
+    pos[i] /= maxH;
+    pos[i + 1] = (pos[i + 1] - cy) * sy;
+    pos[i + 2] /= maxH;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(colr, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+const trunkGeo = new THREE.CylinderGeometry(0.02, 1, 1, 8);
+trunkGeo.translate(0, 0.5, 0);
+const crownGeo = makeCrownGeometry();
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a3d28, roughness: 0.95 });
+const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, flatShading: true, vertexColors: true, side: THREE.DoubleSide });
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x3c321e, roughness: 1 });
+const thinMat = new THREE.MeshStandardMaterial({ color: 0xd9822b, roughness: 0.9, transparent: true, opacity: 0.6, depthWrite: false });
+const deadMat = new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.9, transparent: true, opacity: 0.6, depthWrite: false });
+function coneGeo(tipRatio, seg) {
+  const g = new THREE.CylinderGeometry(tipRatio, 1, 1, seg, 1, true);
+  g.rotateZ(-Math.PI / 2);
+  g.translate(0.5, 0, 0);
+  g.setAttribute("color", new THREE.Float32BufferAttribute(new Array(g.attributes.position.count * 3).fill(1), 3));
+  return g;
+}
+
+function foliageGeo(seg) {
+  const pos = [], colr = [];
+  const put = (x, y, z, c) => { pos.push(x, y, z); colr.push(c, c, c); };
+  for (let s = 0; s < seg; s++) {
+    const a0 = s / seg * Math.PI * 2, a1 = (s + 1) / seg * Math.PI * 2;
+    const y0 = Math.cos(a0), z0 = Math.sin(a0), y1 = Math.cos(a1), z1 = Math.sin(a1);
+    const c0 = 0.8 + 0.2 * y0, c1 = 0.8 + 0.2 * y1;
+    put(0, 0, 0, 0.55); put(0.45, y0, z0, c0); put(0.45, y1, z1, c1);
+    put(1, 0, 0, 1); put(0.45, y1, z1, c1); put(0.45, y0, z0, c0);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(colr, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+const branchGeo = coneGeo(0.05, 5);
+const rootSegGeo = coneGeo(0.5, 6);
+const rootTipGeo = coneGeo(0.05, 6);
+const leafGeo = foliageGeo(5);
+const branchMat = new THREE.MeshStandardMaterial({ color: 0x5a3d28, roughness: 0.95, vertexColors: true });
+const rootMat = new THREE.MeshStandardMaterial({ color: 0x8b6b4a, roughness: 0.95, vertexColors: true });
+const fineRootMat = new THREE.LineBasicMaterial({ color: 0xc8ab84, transparent: true, opacity: 0.7 });
+
+// Foliage leaf area density (m2 leaf per m3 of tuft) used to turn leaf area into tuft size.
+// A tree's tufts may fill at most CROWN_FILL of its crown cone (CABALA crown width and length); above that, its density rises so the leaf area fits.
+const LAD = 2.0, CROWN_FILL = 0.6;
+// Needle tufts per live branch: at and len are fractions of branch length; neighbouring tufts overlap.
+// Side tufts sit on a branchlet that leaves the branch at fraction "from", turned "side" radians, "twig" long.
+// A tuft's radius is capped at TUFT_MAX_R x its own length, keeping tufts slim.
+const TUFT_MAX_R = 0.35, TUFT_MAX_LEN = 0.9, BASE_TUFT_R = 0.5, BASE_TUFT_LEN = 0.5;
+// Seedling stem foliage (trees with no live branch): whorl count, tufts per whorl and reach as a share of crown radius.
+const STEM_FOLIAGE_R = 0.5, STEM_LEVELS = 16, STEM_TUFTS = 5;
+const TUFTS = [
+  { side: 0, at: 0.12, len: 0.42 },
+  { side: 0, at: 0.38, len: 0.42 },
+  { side: 0, at: 0.62, len: 0.40 },
+  { side: 0.7, from: 0.4, twig: 0.4, at: 0.0, len: 0.45 },
+  { side: -0.7, from: 0.55, twig: 0.35, at: 0.0, len: 0.42 }
+];
+
+let data = null;
+let world = null;
+let trunks = null, crowns = null, thinTrunks = null, thinCrowns = null, deadTrunks = null, deadCrowns = null;
+let branchMesh = null, leafMesh = null, rootSegMesh = null, rootTipMesh = null, fineRootLines = null;
+let arch = null, rootArch = null;
+let lastAlive = null;
+let defectMarks = null, treeIndex = null, gradeSegs = null;
+const gradeMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+const gradeGeo = new THREE.CylinderGeometry(1, 1, 1, 8);
+gradeGeo.translate(0, 0.5, 0);
+const GRADE_COL = { "P1": 0xb71c1c, "P2": 0xef5350, "S1/2": 0x1b5e20, "A": 0xf9a825, "S3": 0x66bb6a, "K": 0x0d47a1, "KS": 0x1e88e5,
+  "KI": 0x64b5f6, "KIS": 0xbbdefb, "Pulp": 0xeeeeee, "Cutting Waste": 0x424242 };
+const gradeColour = (g) => new THREE.Color(GRADE_COL[g] ?? 0x9e9e9e);
+const SAW_CUT_COL = new THREE.Color(0xffffff);
+const defectMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+const DEFECT_COL = { fork: new THREE.Color(0xd32f2f), broken_top: new THREE.Color(0x8e24aa), crook: new THREE.Color(0xef6c00), big_knots: new THREE.Color(0x1e88e5) };
+let maxHt = 1;
+let month = 0;
+let rendered = -1;
+let playing = false;
+let acc = 0;
+let extent = 100;
+let centre = new THREE.Vector3();
+
+const el = (id) => document.getElementById(id);
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3(), col = new THREE.Color();
+const POP_COL = [new THREE.Color(0x1b5e20), new THREE.Color(0x7cb342)];
+const LOW_COL = new THREE.Color(0xc6e377), HIGH_COL = new THREE.Color(0x0b4f1c);
+const PSP_COL = "#a8322d";
+function bindColour(id, apply) { el(id).addEventListener("input", (e) => { apply(e.target.value); rendered = -1; }); }
+function setOpacity(mat, o) { mat.opacity = o; mat.transparent = o < 1; mat.depthWrite = o >= 1; mat.needsUpdate = true; }
+function bindOpacity(id, mat) { el(id).addEventListener("input", (e) => setOpacity(mat, parseFloat(e.target.value))); setOpacity(mat, parseFloat(el(id).value)); }
+// See-through toggles: checked draws the surface at 45% opacity
+function bindSeeThrough(id, mat) { el(id).addEventListener("change", (e) => setOpacity(mat, e.target.checked ? 0.45 : 1)); }
+bindColour("c-sky", (v) => scene.background.set(v));
+bindColour("c-ground", (v) => groundMat.color.set(v));
+bindColour("c-trunk", (v) => { trunkMat.color.set(v); branchMat.color.set(v); });
+bindColour("c-root", (v) => rootMat.color.set(v));
+bindColour("c-pop1", (v) => POP_COL[0].set(v));
+bindColour("c-pop2", (v) => POP_COL[1].set(v));
+bindColour("c-thin", (v) => thinMat.color.set(v));
+bindColour("c-dead", (v) => deadMat.color.set(v));
+bindSeeThrough("o-ground", groundMat);
+bindSeeThrough("o-trunk", trunkMat);
+bindOpacity("o-crown", crownMat);
+bindOpacity("o-thin", thinMat);
+bindOpacity("o-dead", deadMat);
+
+function textSprite(text, size = 10) {
+  const c = document.createElement("canvas");
+  c.width = 128; c.height = 48;
+  const g = c.getContext("2d");
+  g.font = "bold 30px Arial";
+  g.fillStyle = "#1f2933";
+  g.textAlign = "center";
+  g.fillText(text, 64, 34);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) }));
+  s.scale.set(size, size * 0.375, 1);
+  return s;
+}
+
+// Metre scale at the stand's front-left corner: 10 m along X and Z, vertical from deepest root to tallest tree
+function buildScale(d, depth) {
+  const ox = -3, oz = depth + 3;
+  const top = Math.ceil(maxHt), bottom = d.root_depth ? Math.ceil(Math.max(...d.root_depth) / 100) : 0;
+  const pts = [ox, 0, oz, ox + 10, 0, oz, ox, 0, oz, ox, 0, oz - 10, ox, -bottom, oz, ox, top, oz];
+  for (let m = 1; m <= 10; m++) {
+    const t = m % 5 === 0 ? 0.6 : 0.25;
+    pts.push(ox + m, 0, oz, ox + m, t, oz, ox, 0, oz - m, ox, t, oz - m);
+  }
+  for (let m = -bottom; m <= top; m++) {
+    const t = m % 5 === 0 ? 0.6 : 0.25;
+    pts.push(ox, m, oz, ox + t, m, oz, ox, m, oz, ox, m, oz - t);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+  world.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x1f2933 })));
+  const add = (text, x, y, z) => { const s = textSprite(text, 4); s.position.set(x, y, z); world.add(s); };
+  add("10 m", ox + 10, 1.2, oz);
+  add("10 m", ox, 1.2, oz - 10);
+  for (let m = 5; m <= top; m += 5) add(m + " m", ox - 2, m, oz);
+  for (let m = 1; m <= bottom; m++) add("-" + m + " m", ox - 2, -m, oz);
+}
+
+let sunMonth = 0;
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MID_MONTH_DOY = [15, 46, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349];
+
+function updateSun() {
+  const h = parseFloat(el("hour").value);
+  const doy = MID_MONTH_DOY[sunMonth];
+  const rad = Math.PI / 180;
+  const lat = data.latitude * rad;
+  const dec = 23.44 * rad * Math.sin(2 * Math.PI * (284 + doy) / 365);
+  const H = (h - 12) * 15 * rad;
+  const sinEl = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H);
+  const elevation = Math.asin(sinEl);
+  const east = -Math.cos(dec) * Math.sin(H);
+  const north = Math.sin(dec) * Math.cos(lat) - Math.cos(dec) * Math.sin(lat) * Math.cos(H);
+  const hn = Math.hypot(east, north);
+  const up = Math.max(elevation, 0.03);
+  const dist = extent * 1.5;
+  sun.position.set(centre.x + (east / hn) * Math.cos(up) * dist, Math.sin(up) * dist, centre.z - (north / hn) * Math.cos(up) * dist);
+  sun.intensity = elevation > 0.03 ? 0.95 : 0.1;
+  const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+  el("hour-label").textContent = hh + ":" + String(mm).padStart(2, "0");
+  el("sun-info").textContent = "Latitude " + data.latitude + ", elevation " + (elevation / rad).toFixed(0) + "\u00b0";
+}
+
+function load(d) {
+  data = d;
+  if (world) scene.remove(world);
+  world = new THREE.Group();
+  scene.add(world);
+
+  const n = d.trees.length;
+  const within = d.spacing.within_rows_m, between = d.spacing.between_rows_m;
+  const placed = d.trees[0].x !== undefined;
+  const x0 = placed ? Math.min(...d.trees.map((t) => t.x)) : 0, z0 = placed ? Math.min(...d.trees.map((t) => t.z)) : 0;
+  const width = placed ? Math.max(...d.trees.map((t) => t.x)) + 1 : (Math.max(...d.trees.map((t) => t.col)) + 1) * within;
+  const depth = placed ? Math.max(...d.trees.map((t) => t.z)) + 1 : (Math.max(...d.trees.map((t) => t.row)) + 1) * between;
+  extent = Math.max(width, depth);
+  centre.set((x0 + width) / 2, 0, (z0 + depth) / 2);
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(width + 20, depth + 20), groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(centre.x, -0.02, centre.z);
+  ground.receiveShadow = true;
+  world.add(ground);
+
+  trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, n);
+  crowns = new THREE.InstancedMesh(crownGeo, crownMat, n);
+  thinTrunks = new THREE.InstancedMesh(trunkGeo, thinMat, n);
+  thinCrowns = new THREE.InstancedMesh(crownGeo, thinMat, n);
+  deadTrunks = new THREE.InstancedMesh(trunkGeo, deadMat, n);
+  deadCrowns = new THREE.InstancedMesh(crownGeo, deadMat, n);
+  [trunks, crowns, thinTrunks, thinCrowns, deadTrunks, deadCrowns].forEach((im) => { im.castShadow = true; im.frustumCulled = false; });
+  crowns.setColorAt(0, POP_COL[0]);
+  world.add(trunks, crowns, thinTrunks, thinCrowns, deadTrunks, deadCrowns);
+  // A coloured band on the stem at each defect's height (fork height, or the centre of a defect zone); a tree can carry several.
+  defectMarks = new THREE.InstancedMesh(trunkGeo, defectMat, 4 * n);
+  defectMarks.frustumCulled = false;
+  defectMarks.setColorAt(0, DEFECT_COL.fork);
+  world.add(defectMarks);
+  // Each log of the stand felled at the current whole age, as a cylinder in its grade's colour, slightly wider than the stem, with a 10 mm white saw cut at its top.
+  const pieceRows = d.logs && d.logs.pieces ? Math.max(1, ...d.logs.pieces.map((p) => p.length)) : 1;
+  gradeSegs = new THREE.InstancedMesh(gradeGeo, gradeMat, 2 * pieceRows);
+  gradeSegs.frustumCulled = false;
+  gradeSegs.setColorAt(0, gradeColour("P1"));
+  gradeSegs.count = 0;
+  world.add(gradeSegs);
+  el("grade-key").innerHTML = d.logs && d.logs.pieces ? d.logs.grades.map((g, j) => (j === 0 ? "" : g === "K" ? "<br>" : " ") + "<span style=\"color:#" + gradeColour(g).getHexString() + "\">&#9632;</span> " + g).join("") : "";
+  treeIndex = new Map(d.trees.map((t, i) => [t.tree_id, i]));
+
+  const m = d.dates.length;
+  maxHt = 1;
+  lastAlive = d.alive.map((row, i) => {
+    const out = new Int16Array(m);
+    let last = -1;
+    for (let k = 0; k < m; k++) {
+      if (row[k] === 1) last = k;
+      out[k] = last;
+      if (d.ht[i][k] > maxHt) maxHt = d.ht[i][k];
+    }
+    return out;
+  });
+  maxHt /= 100;
+  buildScale(d, depth);
+  buildViolins(d);
+  buildDetail(d);
+
+  sun.target.position.copy(centre);
+  updateSun();
+  const sc = sun.shadow.camera;
+  sc.left = -extent * 0.8; sc.right = extent * 0.8; sc.top = extent * 0.8; sc.bottom = -extent * 0.8;
+  sc.near = 1; sc.far = extent * 4;
+  sc.updateProjectionMatrix();
+
+  el("month").max = m - 1;
+  // Shown as data type and site number only, so the trial code stays private.
+  el("site").textContent = d.scenario.replace(/^FR380_(\d+)_\d+$/, "CABALA Site $1").replace(/^PSP FR 380\/ (\d+) \d+\/ (\d+)$/, "Measured Site $1-$2");
+  el("sitemeta").textContent = n + " trees planted";
+  el("site-card").style.display = "block";
+  el("message").style.display = "none";
+  month = 0;
+  rendered = -1;
+  setCamera("iso");
+}
+
+function setCamera(kind) {
+  // Small measured plots hold trees far taller than the plot is wide, so the view backs off to fit the tallest tree.
+  const c = centre, e = Math.max(extent, maxHt * 1.6);
+  if (kind === "top") camera.position.set(c.x, e * 1.6, c.z + 0.01);
+  else if (kind === "side") camera.position.set(c.x, 25, c.z + e * 1.8);
+  else camera.position.set(c.x + e * 0.9, e * 0.75, c.z + e * 1.1);
+  controls.target.set(c.x, kind === "side" ? 12 : 8, c.z);
+  controls.update();
+}
+
+function buildDetail(d) {
+  const n = d.trees.length;
+  [branchMesh, leafMesh, rootSegMesh, rootTipMesh].forEach((im) => { if (im) { world.remove(im); im.dispose(); } });
+  if (fineRootLines) { world.remove(fineRootLines); fineRootLines.geometry.dispose(); }
+  branchMesh = leafMesh = rootSegMesh = rootTipMesh = fineRootLines = null;
+  arch = d.branches ? buildArch(d) : null;
+  rootArch = d.roots ? buildRootArch(d) : null;
+  if (arch) {
+    const sideTufts = TUFTS.filter((T) => T.side !== 0).length;
+    branchMesh = makeInstanced(branchGeo, branchMat, arch.count * (1 + sideTufts), true, false);
+    leafMesh = makeInstanced(leafGeo, crownMat, arch.count * (TUFTS.length + 1) + n * STEM_LEVELS * STEM_TUFTS, true, true);
+  }
+  if (rootArch) {
+    rootSegMesh = makeInstanced(rootSegGeo, rootMat, rootArch.segCap, false, false);
+    rootTipMesh = makeInstanced(rootTipGeo, rootMat, rootArch.tipCap, false, false);
+    const fg = new THREE.BufferGeometry();
+    fg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * rootArch.maxFine * 6), 3).setUsage(THREE.DynamicDrawUsage));
+    fg.setDrawRange(0, 0);
+    fineRootLines = new THREE.LineSegments(fg, fineRootMat);
+    fineRootLines.frustumCulled = false;
+    world.add(fineRootLines);
+  }
+  rendered = -1;
+}
+
+function setMatrix(im, i, x, y, z, sx, sy, sz) {
+  pv.set(x, y, z);
+  sv.set(sx, sy, sz);
+  im.setMatrixAt(i, m4.compose(pv, q, sv));
+}
+
+function makeInstanced(geo, mat, cap, withColour, shadow) {
+  const size = Math.max(cap, 1);
+  const im = new THREE.InstancedMesh(geo, mat, size);
+  im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  if (withColour) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(size * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  im.count = 0;
+  im.frustumCulled = false;
+  im.castShadow = shadow;
+  world.add(im);
+  return im;
+}
+
+function flush(im, count) {
+  im.count = count;
+  im.instanceMatrix.updateRange.count = count * 16;
+  im.instanceMatrix.needsUpdate = true;
+  if (im.instanceColor) {
+    im.instanceColor.updateRange.count = count * 3;
+    im.instanceColor.needsUpdate = true;
+  }
+}
+
+const _p1 = new THREE.Vector3(), _p2 = new THREE.Vector3(), _dir = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0), SIDE = new THREE.Vector3(1, 0, 0);
+function writeInst(im, idx, px, py, pz, dx, dy, dz, len, rad) {
+  _dir.set(dx, dy, dz);
+  _p1.crossVectors(Math.abs(dy) < 0.99 ? UP : SIDE, _dir).normalize();
+  _p2.crossVectors(_dir, _p1);
+  const a = im.instanceMatrix.array, o = idx * 16;
+  a[o] = dx * len; a[o + 1] = dy * len; a[o + 2] = dz * len; a[o + 3] = 0;
+  a[o + 4] = _p1.x * rad; a[o + 5] = _p1.y * rad; a[o + 6] = _p1.z * rad; a[o + 7] = 0;
+  a[o + 8] = _p2.x * rad; a[o + 9] = _p2.y * rad; a[o + 10] = _p2.z * rad; a[o + 11] = 0;
+  a[o + 12] = px; a[o + 13] = py; a[o + 14] = pz; a[o + 15] = 1;
+}
+
+function writeColour(im, idx, r, g, b) {
+  const c = im.instanceColor.array, o = idx * 3;
+  c[o] = r; c[o + 1] = g; c[o + 2] = b;
+}
+
+function crownColour(i, k, out) {
+  if (el("colour").value === "ht") return out.copy(LOW_COL).lerp(HIGH_COL, data.ht[i][k] / 100 / maxHt);
+  return out.copy(POP_COL[data.trees[i].pop === 2 ? 1 : 0]);
+}
+
+// Same formula as live_length() in build_tree_json.R section 1, evaluated here each month for drawing
+function liveLength(A, i, k, pos, sinA, fr) {
+  const ht = A.htMax[i][k], cb = A.cbMax[i][k];
+  const rel = Math.min(Math.max((ht - pos) / Math.max(ht - cb, 0.05), 0), 1);
+  return A.cwMax[i][k] / 2 * Math.pow(rel, 0.75) / sinA * fr;
+}
+
+// Blossim branches, crown running maxima and life events come from build_tree_json.R sections 3 to 7; here they are only unpacked
+function buildArch(d) {
+  const B = d.branches, count = B.pos.length;
+  const f32 = (a, s) => Float32Array.from(a, (v) => v * s);
+  const rows = (mat) => mat.map((r) => f32(r, 0.01));
+  const az = f32(B.az, Math.PI / 1800), ang = f32(B.ang, Math.PI / 1800);
+  return {
+    htMax: rows(d.ht_max), cbMax: rows(d.cb_max), cwMax: rows(d.cw_max),
+    start: Int32Array.from(B.start), count,
+    pos: f32(B.pos, 0.001), ux: az.map(Math.cos), uz: az.map(Math.sin), sinA: ang.map(Math.sin), cosA: ang.map(Math.cos),
+    fr: f32(B.fr, 0.001),
+    kf: Int32Array.from(B.kf), kp: Int32Array.from(B.kp),
+    kd: { cabala: Int32Array.from(B.kd_c), blossim: Int32Array.from(B.kd_b) },
+    ld: { cabala: f32(B.ld_c, 0.001), blossim: f32(B.ld_b, 0.001) },
+    x0: Float32Array.from(B.x0), a0: Float32Array.from(B.a0), dhStart: Int32Array.from(B.dh_start), dh: f32(B.dh, 0.1),
+    tmpL: new Float32Array(count), tmpD: new Float32Array(count)
+  };
+}
+
+// Branch diameter (mm) at age t, interpolated like diam_at() in build_tree_json.R: 0 at the start of the
+// shoot year, then the yearly Blossim diameters from age a0
+function branchDiam(A, b, t) {
+  const s = A.dhStart[b], n = A.dhStart[b + 1] - s, x0 = A.x0[b], a0 = A.a0[b];
+  if (t <= a0) return A.dh[s] * Math.max(t - x0, 0) / (a0 - x0);
+  const j = Math.min(t - a0, n - 1), i0 = Math.floor(j), i1 = Math.min(i0 + 1, n - 1);
+  return A.dh[s + i0] + (A.dh[s + i1] - A.dh[s + i0]) * (j - i0);
+}
+
+function updateBranches(k) {
+  const d = data, A = arch;
+  const within = d.spacing.within_rows_m, between = d.spacing.between_rows_m;
+  const thick = parseFloat(el("bthick").value);
+  const age = d.age_yr[k], stubKeep = d.params.stub_keep;
+  const mode = el("mortality").value, KD = A.kd[mode], LD = A.ld[mode], FOL = d.foliage[mode];
+  let nb = 0, nf = 0;
+  for (let i = 0; i < d.trees.length; i++) {
+    if (d.alive[i][k] !== 1) continue;
+    const t = d.trees[i];
+    const tx = t.x ?? t.col * within, tz = t.z ?? t.row * between;
+    for (let b = A.start[i]; b < A.start[i + 1]; b++) {
+      A.tmpL[b] = 0;
+      if (k < A.kf[b] || k >= A.kp[b]) continue;
+      const live = k < KD[b];
+      let len, diam;
+      if (live) {
+        len = liveLength(A, i, k, A.pos[b], A.sinA[b], A.fr[b]);
+        diam = branchDiam(A, b, age);
+      } else {
+        const ageDead = d.age_yr[KD[b]];
+        len = LD[b] * (stubKeep + (1 - stubKeep) * Math.exp(-(age - ageDead) / 2));
+        diam = branchDiam(A, b, ageDead);
+      }
+      if (live) { A.tmpL[b] = len; A.tmpD[b] = diam; }
+      if (len < 0.005) continue;
+      const sa = A.sinA[b];
+      writeInst(branchMesh, nb, tx, A.pos[b], tz, A.ux[b] * sa, A.cosA[b], A.uz[b] * sa, len, Math.max(diam / 2000 * thick, 0.001));
+      if (live) writeColour(branchMesh, nb, 1, 1, 1); else writeColour(branchMesh, nb, 0.72, 0.68, 0.62);
+      nb++;
+    }
+    // Pipe-model leaf area per branch = foliage k x diameter^2 (build_tree_json.R section 8).
+    // All foliage sits on the live branches: the leader's share is spread over them in proportion to diameter^2.
+    // Each live branch carries needle tufts: three along it and one on each of two side branchlets.
+    // What those slim tufts cannot hold goes into a heavier tuft at the branch base.
+    // Tufts are drawn at the tree's foliage density; small seeded jitter breaks up the pattern.
+    crownColour(i, k, col);
+    const fk = FOL.k[i][k];
+    const cl = Math.min(d.lc[i][k], d.ht[i][k]) / 100, cwr = d.cw[i][k] / 200;
+    const lad = Math.max(LAD, (d.la[i][k] / 100) / (CROWN_FILL * Math.PI * cwr * cwr * cl / 3));
+    let d2Sum = 0;
+    for (let b = A.start[i]; b < A.start[i + 1]; b++) if (A.tmpL[b] >= 0.02) d2Sum += A.tmpD[b] * A.tmpD[b];
+    const branchLA = fk * d2Sum, share = branchLA > 0 ? (branchLA + FOL.lead[i][k]) / branchLA : 0;
+    for (let b = A.start[i]; b < A.start[i + 1]; b++) {
+      const len = A.tmpL[b];
+      if (len < 0.02) continue;
+      const sa = A.sinA[b], ux = A.ux[b], uz = A.uz[b], dy = A.cosA[b], y0 = A.pos[b];
+      const laTuft = fk * A.tmpD[b] * A.tmpD[b] * share / TUFTS.length;
+      let excess = 0;
+      for (let j = 0; j < TUFTS.length; j++) {
+        const T = TUFTS[j], jit = hash(b, j, 3) - 0.5;
+        let px = tx, py = y0, pz = tz, dx = ux * sa, dz = uz * sa;
+        if (T.side !== 0) {
+          const ox = len * T.from, c = Math.cos(T.side), s = Math.sin(T.side);
+          px += dx * ox; py += dy * ox; pz += dz * ox;
+          dx = (ux * c - uz * s) * sa; dz = (uz * c + ux * s) * sa;
+          writeInst(branchMesh, nb, px, py, pz, dx, dy, dz, len * T.twig, Math.max(A.tmpD[b] * 0.4 / 2000 * thick, 0.001));
+          writeColour(branchMesh, nb, 1, 1, 1);
+          nb++;
+        }
+        // Tuft length grows with its leaf area: the length a slim tuft (radius TUFT_MAX_R x length) needs, from its base length up to TUFT_MAX_LEN of the branch.
+        // The tuft is slid back along the branch so it ends at the branch tip at most.
+        const vol = laTuft / lad, lNeed = Math.cbrt(3 * vol / (Math.PI * TUFT_MAX_R * TUFT_MAX_R));
+        const lt = Math.min(Math.max(len * T.len, lNeed), len * TUFT_MAX_LEN) * (1 + 0.2 * jit);
+        const at = Math.max(Math.min(len * (T.at + 0.06 * jit), len * (T.side !== 0 ? T.twig + 0.3 : 1) - lt), 0);
+        const rFull = Math.sqrt(3 * vol / (Math.PI * lt)), r = Math.min(rFull, TUFT_MAX_R * lt);
+        excess += Math.PI * (rFull * rFull - r * r) * lt / 3;
+        writeInst(leafMesh, nf, px + dx * at, py + dy * at, pz + dz * at, dx, dy, dz, lt, r);
+        writeColour(leafMesh, nf, col.r, col.g, col.b);
+        nf++;
+      }
+      // Base tuft: holds the branch's excess, from near the stem out to at most BASE_TUFT_LEN of the branch, up to BASE_TUFT_R as wide as it is long.
+      if (excess > 0) {
+        const lb = Math.min(Math.max(Math.cbrt(3 * excess / (Math.PI * BASE_TUFT_R * BASE_TUFT_R)), 0.15 * len), BASE_TUFT_LEN * len);
+        const rb = Math.min(Math.sqrt(3 * excess / (Math.PI * lb)), BASE_TUFT_R * lb), a0 = 0.03 * len;
+        writeInst(leafMesh, nf, tx + ux * sa * a0, y0 + dy * a0, tz + uz * sa * a0, ux * sa, dy, uz * sa, lb, rb);
+        writeColour(leafMesh, nf, col.r, col.g, col.b);
+        nf++;
+      }
+    }
+    // A tree with no live branch (below breast height, or every branch dead) carries its whole leaf area on the stem, as seedling needles.
+    // Drawn as needle tufts in STEM_LEVELS whorls from crown base to tree top, STEM_TUFTS per whorl, angled out and up from the stem.
+    // Each tuft reaches STEM_FOLIAGE_R of the crown radius at its height (narrowing to the top) and holds an equal share.
+    if (branchLA <= 0 && cl > 0.05) {
+      const top = A.htMax[i][k], vTuft = (d.la[i][k] / 100) / lad / (STEM_LEVELS * STEM_TUFTS);
+      for (let lv = 0; lv < STEM_LEVELS; lv++) {
+        const f = (lv + 0.5) / STEM_LEVELS, y = top - cl + cl * f;
+        const lt = Math.max(STEM_FOLIAGE_R * cwr * (1 - f), 0.08);
+        const r = Math.min(Math.sqrt(3 * vTuft / (Math.PI * lt)), 0.3 * lt);
+        for (let j = 0; j < STEM_TUFTS; j++) {
+          const az = (lv * 137.5 + j * 360 / STEM_TUFTS) * Math.PI / 180 + (hash(i, lv, j) - 0.5) * 0.6;
+          writeInst(leafMesh, nf, tx, y, tz, Math.cos(az) * 0.87, 0.5, Math.sin(az) * 0.87, lt, r);
+          writeColour(leafMesh, nf, col.r, col.g, col.b);
+          nf++;
+        }
+      }
+    }
+  }
+  flush(branchMesh, nb);
+  flush(leafMesh, nf);
+}
+
+// Root architecture draws come from build_tree_json.R section 8; here they are only unpacked
+function buildRootArch(d) {
+  const R = d.roots, L = R.lat, n = d.trees.length;
+  const trees = [];
+  let segCap = 0, tipCap = 0;
+  for (let i = 0; i < n; i++) {
+    const lat = [];
+    for (let j = R.lat_start[i]; j < R.lat_start[i + 1]; j++) {
+      lat.push({
+        az: L.azimuth[j], dip: L.dip[j], bendAz: L.bend_az[j], bendDip: L.bend_dip[j],
+        sink: [L.sink1_at[j], L.sink2_at[j]], sinkDepth: [L.sink1_depth[j], L.sink2_depth[j]],
+        sinkTilt: [L.sink1_tilt[j], L.sink2_tilt[j]], sinkAz: [L.sink1_az[j], L.sink2_az[j]], maxDepth: L.max_depth[j],
+        origin: L.origin[j], reach: L.reach[j],
+        branchAge: L.branch_age[j], branchAt: L.branch_at[j], branchAz: L.branch_az[j], branchLen: L.branch_len[j]
+      });
+    }
+    const drop = [];
+    for (let j = R.drop_start[i]; j < R.drop_start[i + 1]; j++) {
+      drop.push({ az: R.drop.az[j], tilt: R.drop.tilt[j], depth: R.drop.depth[j], forkAz: R.drop.fork_az[j] });
+    }
+    trees.push({ lat, drop, tap: R.tap[i] });
+    segCap += 2 + lat.length;
+    tipCap += lat.length * 4 + drop.length * 4;
+  }
+  return { trees, segCap, tipCap, maxFine: R.fine.at[0].length };
+}
+
+function coneRadius(vol, len, tip) {
+  return Math.min(Math.sqrt(3 * vol / (Math.PI * len * (1 + tip + tip * tip))), 0.25 * len);
+}
+
+function lateralPoint(g, f) {
+  if (f <= g.split) return [g.x0 + g.d1[0] * g.reach * f, g.y0 + g.d1[1] * g.reach * f, g.z0 + g.d1[2] * g.reach * f];
+  const u = f - g.split;
+  return [g.mx + g.d2[0] * g.reach * u, g.my + g.d2[1] * g.reach * u, g.mz + g.d2[2] * g.reach * u];
+}
+
+// Radius of a lateral at fraction f of its length, as a share of its base radius
+function lateralTaper(f, split) {
+  return f <= split ? 1 - 0.5 * f / split : 0.5 * (1 - 0.95 * (f - split) / (1 - split));
+}
+
+function updateRoots(k) {
+  const d = data, R = rootArch;
+  const within = d.spacing.within_rows_m, between = d.spacing.between_rows_m;
+  const thick = parseFloat(el("thick").value);
+  // Root depth, bole, lateral reach and radii, root volumes and fine root counts from build_tree_json.R section 10
+  const RD = d.roots, F = RD.fine;
+  const depth = d.root_depth[k] / 100;
+  const split = RD.lat_split, boleLen = RD.bole_len[k] / 100;
+  const age = d.age_yr[k];
+  // Sinkers: vertical roots are all under the stump to age 8; sinkers under the laterals grow after that (Watson and O'Loughlin 1990).
+  // Sinker volume present at age 8 stays in the droppers; only later growth goes under the laterals, so no root shrinks.
+  const k8 = d.age_yr.findIndex((a) => a >= 8);
+  const sinkDeep = Math.sqrt(Math.min(Math.max((age - 8) / 8, 0), 1));
+  const latShape = split * 1.75 + (1 - split) * 0.25 * 1.0525;
+  const lines = fineRootLines.geometry.attributes.position.array;
+  const y0 = -0.03;
+  let ns = 0, nt = 0, nl = 0;
+  for (let i = 0; i < d.trees.length; i++) {
+    if (d.alive[i][k] !== 1) continue;
+    const t = d.trees[i], T = R.trees[i];
+    const tx = t.x ?? t.col * within, tz = t.z ?? t.row * between;
+    writeInst(rootSegMesh, ns++, tx, y0, tz, 0, -1, 0, boleLen, RD.r_bole[i][k] / 1000 * thick);
+    // Short blunt tap root below the bole; the rest of the tap volume is in the droppers (drawn after the laterals).
+    const vTap = RD.v_tap[i][k] / 1e6, tapLen = RD.tap_len[k] / 100, by = y0 - boleLen;
+    const rTap = Math.min(Math.sqrt(3 * vTap * (1 - RD.dropper_share) / (Math.PI * tapLen * 1.75)), 0.5 * RD.r_bole[i][k] / 1000);
+    writeInst(rootSegMesh, ns++, tx, by, tz, T.tap[0], T.tap[1], T.tap[2], tapLen, rTap * thick);
+    // Tap volume not drawn in the stub (it is no thicker than the bole base) goes to the droppers.
+    let vUnder = vTap - Math.PI * rTap * rTap * tapLen * 1.75 / 3;
+    const vSink = RD.v_sink[i][k] / 1e6, vLat = RD.v_lat[i][k] / 1e6;
+    const vSinkStump = k8 < 0 || k <= k8 ? vSink : Math.min(RD.v_sink[i][k8] / 1e6, vSink);
+    const crownReach = d.cw_max[i][k] / 100;
+    const geoms = [];
+    for (const l of T.lat) {
+      // Laterals leave the bole at different depths; deeper ones are shorter.
+      const reach = crownReach * l.reach;
+      const len1 = reach * split, len2 = reach - len1;
+      const startDepth = l.origin * boleLen, ly = y0 - startDepth;
+      const c = Math.cos(l.az), s = Math.sin(l.az);
+      // Laterals stay in the top metre of soil: each ends no deeper than its own drawn limit.
+      const room = Math.max(l.maxDepth - startDepth, 0.05);
+      const s1 = Math.min(Math.sin(l.dip), 0.3 * room / len1);
+      const s2 = Math.min(Math.sin(l.dip + l.bendDip), (room - len1 * s1) / len2);
+      const d1 = [c * Math.sqrt(1 - s1 * s1), -s1, s * Math.sqrt(1 - s1 * s1)];
+      const az2 = l.az + l.bendAz;
+      const d2 = [Math.cos(az2) * Math.sqrt(1 - s2 * s2), -s2, Math.sin(az2) * Math.sqrt(1 - s2 * s2)];
+      const g = { x0: tx, y0: ly, z0: tz, d1, d2, reach, split, mx: tx + d1[0] * len1, my: ly + d1[1] * len1, mz: tz + d1[2] * len1 };
+      geoms.push(g);
+      // One branch per lateral, from its drawn age, growing in over 3 years. Its volume comes out of the lateral's own share.
+      const fb = l.branchAt / reach;
+      const branchLen = fb < 0.9 ? l.branchLen * (reach - l.branchAt) * Math.min(Math.max((age - l.branchAge) / 3, 0), 1) : 0;
+      const cb = 0.5 * lateralTaper(Math.min(fb, 0.9), split);
+      const r1 = Math.sqrt(3 * vLat / (Math.PI * (reach * latShape + cb * cb * branchLen * 1.0525)));
+      writeInst(rootSegMesh, ns++, tx, ly, tz, d1[0], d1[1], d1[2], len1, r1 * thick);
+      writeInst(rootTipMesh, nt++, g.mx, g.my, g.mz, d2[0], d2[1], d2[2], len2, 0.5 * r1 * thick);
+      if (branchLen > 0) {
+        const p = lateralPoint(g, fb);
+        const bAz = (fb <= split ? l.az : az2) + l.branchAz;
+        const sb = Math.min(s2, Math.max(0, (p[1] - (ly - room)) / branchLen));
+        const hb = Math.sqrt(1 - sb * sb);
+        writeInst(rootTipMesh, nt++, p[0], p[1], p[2], Math.cos(bAz) * hb, -sb, Math.sin(bAz) * hb, branchLen, cb * r1 * thick);
+      }
+      // Sinker growth after age 8 goes to a sinker under the lateral, 0.3 to 2 m from the stem.
+      // It reaches 70 to 100% of the rooting depth by age 16.
+      for (let q = 0; q < 2; q++) {
+        const tilt = l.sinkTilt[q], sAz = l.sinkAz[q];
+        const dx = Math.sin(tilt) * Math.cos(sAz), dy = -Math.cos(tilt), dz = Math.sin(tilt) * Math.sin(sAz);
+        const f = l.sink[q] / reach;
+        const vOut = f < 0.95 ? vSink - vSinkStump : 0;
+        vUnder += vSink - vOut;
+        if (vOut > 0) {
+          const p = lateralPoint(g, f);
+          const sl = Math.max((depth * l.sinkDepth[q] * sinkDeep + p[1]) / Math.cos(tilt), 0.02);
+          const rs = Math.min(coneRadius(vOut, sl, 0.05), 0.8 * r1 * lateralTaper(f, split));
+          writeInst(rootTipMesh, nt++, p[0], p[1], p[2], dx, dy, dz, sl, rs * thick);
+        }
+      }
+    }
+    // Droppers: vertical roots from under the stump to the rooting depth. Below 1.5 m each ends in three short roots, not a point.
+    const forkLen = 0.25, forkRad = 0.15;
+    for (const dr of T.drop) {
+      const ct = Math.cos(dr.tilt), st = Math.sin(dr.tilt);
+      const dx = st * Math.cos(dr.az), dz = st * Math.sin(dr.az);
+      const endDepth = Math.max(depth * dr.depth, boleLen + 0.02);
+      const forked = endDepth > 1.5;
+      const dl = (endDepth - boleLen) / ct;
+      const rd = Math.min(Math.sqrt(3 * vUnder / T.drop.length / (Math.PI * 1.0525 * (dl + (forked ? 3 * forkRad * forkRad * forkLen : 0)))), 0.25 * dl);
+      writeInst(rootTipMesh, nt++, tx, by, tz, dx, -ct, dz, dl, rd * thick);
+      if (forked) {
+        const ex = tx + dx * dl, ey = by - ct * dl, ez = tz + dz * dl;
+        for (let q = 0; q < 3; q++) {
+          const fa = dr.forkAz + q * 2 * Math.PI / 3;
+          writeInst(rootTipMesh, nt++, ex, ey + 0.05, ez, 0.6 * Math.cos(fa), -0.8, 0.6 * Math.sin(fa), forkLen, forkRad * rd * thick);
+        }
+      }
+    }
+    const nFine = RD.n_fine[i][k];
+    for (let f = 0; f < nFine; f++) {
+      const p = lateralPoint(geoms[F.lateral[i][f]], F.at[i][f]);
+      const fa = F.az[i][f], down = F.down[i][f], fl = F.length[i][f];
+      const o = nl * 6;
+      lines[o] = p[0]; lines[o + 1] = p[1]; lines[o + 2] = p[2];
+      lines[o + 3] = p[0] + Math.cos(fa) * Math.cos(down) * fl;
+      lines[o + 4] = p[1] - Math.sin(down) * fl;
+      lines[o + 5] = p[2] + Math.sin(fa) * Math.cos(down) * fl;
+      nl++;
+    }
+  }
+  flush(rootSegMesh, ns);
+  flush(rootTipMesh, nt);
+  fineRootLines.geometry.setDrawRange(0, nl * 2);
+  fineRootLines.geometry.attributes.position.needsUpdate = true;
+}
+
+function hideBranchesAndRoots(showBranches, showRoots) {
+  if (branchMesh && !showBranches) { flush(branchMesh, 0); flush(leafMesh, 0); }
+  if (rootSegMesh && !showRoots) { flush(rootSegMesh, 0); flush(rootTipMesh, 0); fineRootLines.geometry.setDrawRange(0, 0); }
+}
+
+function render(k) {
+  const d = data;
+  const within = d.spacing.within_rows_m, between = d.spacing.between_rows_m;
+  const thick = parseFloat(el("thick").value);
+  const showGhost = el("ghost").checked;
+  const showBranches = el("show-branches").checked && arch !== null;
+  const showRoots = el("show-roots").checked && rootArch !== null;
+  const tiny = 1e-4;
+  const hide = (i) => { [thinTrunks, thinCrowns, deadTrunks, deadCrowns].forEach((im) => setMatrix(im, i, d.trees[i].x ?? d.trees[i].col * within, 0, d.trees[i].z ?? d.trees[i].row * between, tiny, tiny, tiny)); };
+  let alive = 0, dead = 0, thinned = 0, sumBA = 0, sumD2 = 0;
+  const aliveTrees = [];
+  for (let i = 0; i < d.trees.length; i++) {
+    const t = d.trees[i];
+    const x = t.x ?? t.col * within, z = t.z ?? t.row * between;
+    if (d.alive[i][k] === 1) {
+      const ht = d.ht[i][k] / 100;
+      const lc = Math.min(d.lc[i][k] / 100, ht);
+      const cw = Math.max(d.cw[i][k] / 100, 0.2);
+      const r = Math.max(d.dbh[i][k] / 2000 * thick, 0.03);
+      setMatrix(trunks, i, x, 0, z, r, Math.max(ht, 0.05), r);
+      if (showBranches) setMatrix(crowns, i, x, 0, z, tiny, tiny, tiny);
+      else setMatrix(crowns, i, x, ht - lc / 2, z, cw / 2, Math.max(lc / 2, 0.1), cw / 2);
+      hide(i);
+      crowns.setColorAt(i, crownColour(i, k, col));
+      alive++;
+      aliveTrees.push([d.dbh[i][k], ht]);
+      sumBA += Math.PI * Math.pow(d.dbh[i][k] / 2000, 2);
+      sumD2 += Math.pow(d.dbh[i][k] / 10, 2);
+    } else {
+      setMatrix(trunks, i, x, 0, z, tiny, tiny, tiny);
+      setMatrix(crowns, i, x, 0, z, tiny, tiny, tiny);
+      hide(i);
+      const lk = lastAlive[i][k];
+      if (lk >= 0) { if (d.thin[i][k] === 1) thinned++; else dead++; }
+      if (showGhost && lk >= 0) {
+        const ht = d.ht[i][lk] / 100;
+        const lc = Math.min(d.lc[i][lk] / 100, ht);
+        const cw = Math.max(d.cw[i][lk] / 100, 0.2);
+        const r = Math.max(d.dbh[i][lk] / 2000 * thick, 0.03);
+        const th = d.thin[i][k] === 1;
+        setMatrix(th ? thinTrunks : deadTrunks, i, x, 0, z, r, Math.max(ht, 0.05), r);
+        setMatrix(th ? thinCrowns : deadCrowns, i, x, ht - lc / 2, z, cw / 2, Math.max(lc / 2, 0.1), cw / 2);
+      }
+    }
+  }
+  [trunks, crowns, thinTrunks, thinCrowns, deadTrunks, deadCrowns].forEach((im) => { im.instanceMatrix.needsUpdate = true; });
+  crowns.instanceColor.needsUpdate = true;
+  let nf = 0;
+  const defects = defectsAt(k);
+  if (el("show-defects").checked && defects) {
+    defects.forEach(([id, type, at]) => {
+      const i = treeIndex.get(id);
+      if (i === undefined || d.alive[i][k] !== 1) return;
+      const t = d.trees[i];
+      const r = Math.max(d.dbh[i][k] / 2000 * thick, 0.03) * 1.6 + 0.05;
+      setMatrix(defectMarks, nf, t.x ?? t.col * within, Math.max(at - 0.4, 0), t.z ?? t.row * between, r, 0.8, r);
+      defectMarks.setColorAt(nf++, DEFECT_COL[d.logs.defect_names[type]]);
+    });
+  }
+  defectMarks.count = nf;
+  let ng = 0;
+  const pieces = piecesAt(k);
+  if (el("show-grades").checked && pieces) {
+    pieces.forEach(([id, start, len, grade]) => {
+      const i = treeIndex.get(id);
+      if (i === undefined || d.alive[i][k] !== 1) return;
+      const t = d.trees[i];
+      const ht = d.ht[i][k] / 100;
+      const r = Math.max(d.dbh[i][k] / 2000 * thick, 0.03) * Math.max(1 - (start + len / 2) / ht, 0.05) * 1.15 + 0.01;
+      setMatrix(gradeSegs, ng, t.x ?? t.col * within, start, t.z ?? t.row * between, r, Math.max(len - 0.01, 0.005), r);
+      gradeSegs.setColorAt(ng++, gradeColour(d.logs.grades[grade]));
+      setMatrix(gradeSegs, ng, t.x ?? t.col * within, start + Math.max(len - 0.01, 0.005), t.z ?? t.row * between, r * 1.02, 0.01, r * 1.02);
+      gradeSegs.setColorAt(ng++, SAW_CUT_COL);
+    });
+  }
+  gradeSegs.count = ng;
+  gradeSegs.instanceMatrix.needsUpdate = true;
+  gradeSegs.instanceColor.needsUpdate = true;
+  defectMarks.instanceMatrix.needsUpdate = true;
+  defectMarks.instanceColor.needsUpdate = true;
+  el("date").textContent = d.dates[k] + "  (age " + d.age_yr[k].toFixed(1) + " yr)";
+  el("month").value = k;
+  aliveTrees.sort((p, q) => q[0] - p[0]);
+  const top = aliveTrees.slice(0, 100);
+  const mth = top.length ? top.reduce((a, t) => a + t[1], 0) / top.length : 0;
+  const dq = alive ? Math.sqrt(sumD2 / alive) : 0;
+  el("stats").innerHTML = "<div class=\"rows\"><span>Alive</span><span>" + alive + "</span><span>Dead</span><span>" + dead + "</span><span>Thinned</span><span>" + thinned + "</span><span>MTH</span><span>" + mth.toFixed(1) + "</span><span>BA</span><span>" + sumBA.toFixed(1) + "</span><span>Dq</span><span>" + dq.toFixed(1) + "</span></div>";
+  drawViolins(k);
+  drawLogs(k);
+  hideBranchesAndRoots(showBranches, showRoots);
+  if (showBranches) updateBranches(k);
+  if (showRoots) updateRoots(k);
+  rendered = k;
+}
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  // Centre the view in the open space between the left panel, the right panels, the top and the time bar.
+  const left = el("side").getBoundingClientRect().right, right = el("right").getBoundingClientRect().left;
+  const bottom = el("transport").getBoundingClientRect().top;
+  camera.setViewOffset(w, h, w > 900 ? w / 2 - (left + right) / 2 : 0, h / 2 - bottom / 2, w, h);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+resize();
+
+let lastT = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.1, (now - lastT) / 1000);
+  lastT = now;
+  if (data) {
+    if (playing) {
+      acc += dt * parseFloat(el("speed").value);
+      while (acc >= 1) { month++; acc -= 1; }
+      if (month >= data.dates.length - 1) {
+        month = data.dates.length - 1;
+        playing = false;
+        el("play").textContent = "Play";
+      }
+    }
+    if (month !== rendered) render(month);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+
+el("hour").addEventListener("input", () => { if (data) updateSun(); });
+function stepSunMonth(delta) {
+  sunMonth = (sunMonth + delta + 12) % 12;
+  el("sm-label").textContent = MONTH_NAMES[sunMonth];
+  if (data) updateSun();
+}
+el("sm-prev").addEventListener("click", () => stepSunMonth(-1));
+el("sm-next").addEventListener("click", () => stepSunMonth(1));
+el("play").addEventListener("click", () => {
+  if (!data) return;
+  if (!playing && month >= data.dates.length - 1) month = 0;
+  playing = !playing;
+  el("play").textContent = playing ? "Pause" : "Play";
+});
+el("month").addEventListener("input", (e) => { month = parseInt(e.target.value, 10); });
+["thick", "bthick", "ghost", "colour", "mortality"].forEach((id) => el(id).addEventListener("input", () => { rendered = -1; }));
+el("show-branches").addEventListener("change", () => { rendered = -1; });
+el("show-defects").addEventListener("change", () => { rendered = -1; });
+el("show-grades").addEventListener("change", () => { rendered = -1; });
+el("show-roots").addEventListener("change", (e) => {
+  const on = e.target.checked;
+  setOpacity(groundMat, on ? 0.45 : 1);
+  el("o-ground").checked = on;
+  rendered = -1;
+});
+el("thick").addEventListener("input", (e) => { el("thick-label").textContent = "x" + e.target.value; });
+el("bthick").addEventListener("input", (e) => { el("bthick-label").textContent = "x" + e.target.value; });
+el("cam-iso").addEventListener("click", () => { if (data) setCamera("iso"); });
+el("cam-top").addEventListener("click", () => { if (data) setCamera("top"); });
+el("cam-side").addEventListener("click", () => { if (data) setCamera("side"); });
+
+// Trial data files hold the JSON zlib-compressed and base64-encoded (log_outputs.R write_viewer_js); unpacked once, then kept.
+async function unpackDataset(name) {
+  const packed = window.CABALA_DATA[name];
+  if (typeof packed !== "string") return;
+  const bytes = Uint8Array.from(atob(packed), (c) => c.charCodeAt(0));
+  const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).text();
+  window.CABALA_DATA[name] = JSON.parse(text);
+}
+
+function openDataset(name) {
+  const show = async () => {
+    await unpackDataset(name);
+    load(window.CABALA_DATA[name]);
+  };
+  if (window.CABALA_DATA && window.CABALA_DATA[name]) { show(); return; }
+  const script = document.createElement("script");
+  script.src = "data/" + name + ".js";
+  script.onload = show;
+  document.head.appendChild(script);
+}
+
+// Two drop-downs: CABALA trials (by trial number) and measured plots (trial-plot); choosing one clears the other.
+const pickers = [["CABALA", /^FR380_(\d+)_\d+$/, "$1"], ["Measured", /^PSP_FR_380_(\d+)_\d+_(\d+)$/, "$1-$2"]].map(([title, pattern, label]) => {
+  const names = (window.CABALA_INDEX || []).filter((n) => pattern.test(n))
+    .sort((a, b) => a.replace(pattern, label).localeCompare(b.replace(pattern, label), undefined, { numeric: true }));
+  const wrap = document.createElement("label");
+  const select = document.createElement("select");
+  select.innerHTML = "<option value=\"\">-</option>" + names.map((n) => "<option value=\"" + n + "\">" + n.replace(pattern, label) + "</option>").join("");
+  wrap.append(title + " ", select);
+  el("datasets").appendChild(wrap);
+  return select;
+});
+pickers.forEach((select) => select.addEventListener("change", () => {
+  if (!select.value) return;
+  pickers.forEach((other) => { if (other !== select) other.value = ""; });
+  openDataset(select.value);
+}));
+// Opens the first CABALA site on start.
+if (pickers[0].options.length > 1) { pickers[0].selectedIndex = 1; openDataset(pickers[0].value); }
+if (!(window.CABALA_INDEX || []).length) el("message").textContent = "No datasets found in the data folder. Run build_tree_json.R or build_psp_json.R.";
+
+const violinSets = { dbh: [], ht: [] };
+let violinRange = { dbh: 1, ht: 1, ageMin: 0, ageMax: 1 };
+
+function kde(values, hi, n) {
+  const out = new Float32Array(n);
+  const m = values.length;
+  if (m < 2) return out;
+  let mean = 0;
+  for (const v of values) mean += v;
+  mean /= m;
+  let sd = 0;
+  for (const v of values) sd += (v - mean) * (v - mean);
+  sd = Math.sqrt(sd / (m - 1));
+  const bw = Math.max(1.06 * sd * Math.pow(m, -0.2), hi / 100);
+  let peak = 0;
+  for (let g = 0; g < n; g++) {
+    const x = hi * g / (n - 1);
+    let sum = 0;
+    for (let j = 0; j < m; j++) { const z = (x - values[j]) / bw; sum += Math.exp(-0.5 * z * z); }
+    out[g] = sum;
+    if (sum > peak) peak = sum;
+  }
+  for (let g = 0; g < n; g++) out[g] /= peak;
+  return out;
+}
+
+function aliveValues(d, k, key, scale) {
+  const out = [];
+  for (let i = 0; i < d.trees.length; i++) if (d.alive[i][k] === 1 && d[key][i][k] > 0) out.push(d[key][i][k] / scale);
+  return out;
+}
+
+function buildViolins(d) {
+  const m = d.dates.length;
+  let ks = [];
+  if (m > 40) {
+    const first = Math.ceil(d.age_yr[0]), last = Math.floor(d.age_yr[m - 1]);
+    for (let a = first; a <= last; a++) {
+      let best = 0;
+      for (let k = 1; k < m; k++) if (Math.abs(d.age_yr[k] - a) < Math.abs(d.age_yr[best] - a)) best = k;
+      if (!ks.includes(best)) ks.push(best);
+    }
+  } else {
+    ks = d.dates.map((_, k) => k);
+  }
+  let dbhMax = 1, htMax = 1;
+  for (let i = 0; i < d.trees.length; i++) {
+    for (let k = 0; k < m; k++) {
+      if (d.dbh[i][k] / 10 > dbhMax) dbhMax = d.dbh[i][k] / 10;
+      if (d.ht[i][k] / 100 > htMax) htMax = d.ht[i][k] / 100;
+    }
+  }
+  if (d.psp) {
+    d.psp.dbh.q.forEach((r) => { dbhMax = Math.max(dbhMax, r[4]); });
+    d.psp.ht.q.forEach((r) => { htMax = Math.max(htMax, r[4]); });
+  }
+  violinRange = { dbh: dbhMax * 1.05, ht: htMax * 1.05, ageMin: d.age_yr[0], ageMax: d.age_yr[m - 1] };
+  violinSets.dbh = ks.map((k) => ({ age: d.age_yr[k], dens: kde(aliveValues(d, k, "dbh", 10), violinRange.dbh, 40) }));
+  violinSets.ht = ks.map((k) => ({ age: d.age_yr[k], dens: kde(aliveValues(d, k, "ht", 100), violinRange.ht, 40) }));
+}
+
+function drawViolin(canvas, sets, current, label, hi, psp) {
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, L = 30, R = 6, T = 14, B = 16;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#1f2933";
+  ctx.font = "10px sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(label, L, 10);
+  const span = Math.max(violinRange.ageMax - violinRange.ageMin, 1);
+  const X = (age) => L + (age - violinRange.ageMin) / span * (W - L - R);
+  const Y = (v) => H - B - v / hi * (H - B - T);
+  ctx.strokeStyle = "#cfd5dc";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(L, T);
+  ctx.lineTo(L, H - B);
+  ctx.lineTo(W - R, H - B);
+  ctx.stroke();
+  ctx.textAlign = "right";
+  for (let t = 0; t <= 4; t++) { const v = hi * t / 4; ctx.fillText(v.toFixed(0), L - 3, Y(v) + 3); }
+  ctx.textAlign = "center";
+  const step = span > 12 ? 5 : 1;
+  for (let a = Math.ceil(violinRange.ageMin / step) * step; a <= violinRange.ageMax; a += step) ctx.fillText(a, X(a), H - 3);
+  const half = Math.max(3, Math.min(14, (W - L - R) / (span + 1) * 0.45));
+  const draw = (set, fill, stroke) => {
+    const x0 = X(set.age);
+    ctx.beginPath();
+    for (let g = 0; g < 40; g++) ctx.lineTo(x0 + set.dens[g] * half, Y(hi * g / 39));
+    for (let g = 39; g >= 0; g--) ctx.lineTo(x0 - set.dens[g] * half, Y(hi * g / 39));
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+  };
+  sets.forEach((set) => draw(set, "rgba(70,130,180,0.45)", null));
+  ctx.strokeStyle = "#d9822b";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(X(current.age), T);
+  ctx.lineTo(X(current.age), H - B);
+  ctx.stroke();
+  draw(current, "rgba(217,130,43,0.55)", "#d9822b");
+  // Measured PSP plot: median line, 25-75% thick bar and 5-95% whiskers at each measurement (percentiles from build_tree_json.R)
+  if (psp) {
+    ctx.strokeStyle = PSP_COL;
+    ctx.fillStyle = PSP_COL;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    psp.age.forEach((a, j) => { if (j === 0) ctx.moveTo(X(a), Y(psp.q[j][2])); else ctx.lineTo(X(a), Y(psp.q[j][2])); });
+    ctx.stroke();
+    psp.age.forEach((a, j) => {
+      const r = psp.q[j], x = X(a);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, Y(r[0])); ctx.lineTo(x, Y(r[4]));
+      ctx.moveTo(x - 2.5, Y(r[0])); ctx.lineTo(x + 2.5, Y(r[0]));
+      ctx.moveTo(x - 2.5, Y(r[4])); ctx.lineTo(x + 2.5, Y(r[4]));
+      ctx.stroke();
+      ctx.fillRect(x - 2, Y(r[3]), 4, Y(r[1]) - Y(r[3]));
+    });
+    ctx.textAlign = "right";
+    ctx.fillText("PSP median, 25-75%, 5-95%", W - R, 10);
+  }
+}
+
+// Log yield if the stand were felled at the current whole age: m3/ha by grade from build_tree_json.R section 16
+function drawLogs(k) {
+  const L = data.logs, box = el("logs");
+  box.hidden = !L;
+  if (!L) return;
+  const a = Math.floor(data.age_yr[k]), row = L.ages.indexOf(a);
+  if (row < 0) {
+    const note = a < L.ages[0] ? "Log runs start at age " + L.ages[0] : "No log run for age " + a + " yet";
+    box.innerHTML = "<h4>Logs if felled now</h4><div style=\"color:var(--muted)\">" + note + "</div>";
+    return;
+  }
+  const vols = L.m3ha[row], vals = L.value_ha[row], money = (v) => "$" + Math.round(v).toLocaleString();
+  let html = "<h4>Logs if felled at age " + a + "</h4><div class=\"lg hd\"><span>Grade</span><span>m³/ha</span><span>$/ha</span></div>";
+  let totalV = 0, totalD = 0;
+  L.grades.forEach((g, j) => {
+    if (vols[j] <= 0) return;
+    totalV += vols[j];
+    totalD += vals[j];
+    html += "<div class=\"lg\"><span>" + g + "</span><span>" + vols[j].toFixed(1) + "</span><span>" + money(vals[j]) + "</span></div>";
+  });
+  html += "<div class=\"lg tot\"><span>Logs</span><span>" + totalV.toFixed(1) + "</span><span>" + money(totalD) + "</span></div>";
+  html += "<div class=\"lg\"><span>Stem</span><span>" + L.stem_m3ha[row].toFixed(1) + "</span><span></span></div>";
+  if (L.defects) {
+    const counts = L.defect_names.map((name, j) => L.defects[row].filter((x) => x[1] === j).length + " " + name.replace("_", " "));
+    html += "<div style=\"color:var(--muted)\">Defects in plot: " + counts.join(", ") + "</div>";
+  }
+  box.innerHTML = html;
+}
+
+function piecesAt(k) {
+  const L = data.logs;
+  if (!L || !L.pieces) return null;
+  const row = L.ages.indexOf(Math.floor(data.age_yr[k]));
+  return row < 0 ? null : L.pieces[row];
+}
+
+function defectsAt(k) {
+  const L = data.logs;
+  if (!L || !L.defects) return null;
+  const row = L.ages.indexOf(Math.floor(data.age_yr[k]));
+  return row < 0 ? null : L.defects[row];
+}
+
+function drawViolins(k) {
+  const d = data;
+  const current = (key, scale) => ({ age: d.age_yr[k], dens: kde(aliveValues(d, k, key, scale), violinRange[key], 40) });
+  drawViolin(el("vc-dbh"), violinSets.dbh, current("dbh", 10), "Diameter (cm)", violinRange.dbh, d.psp && d.psp.dbh);
+  drawViolin(el("vc-ht"), violinSets.ht, current("ht", 100), "Height (m)", violinRange.ht, d.psp && d.psp.ht);
+}
+[["c-pop1", "lg-alive"], ["c-thin", "lg-thin"], ["c-dead", "lg-dead"]].forEach(([input, dot]) => el(input).addEventListener("input", (e) => { el(dot).style.background = e.target.value; }));
+</script>
+</body>
+</html>
