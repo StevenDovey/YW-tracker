@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- #04.12.26 #71 -->
+<!-- #04.12.26 #73 -->
 <!-- Copyright (c) 2026 Bioeconomy Science Institute. All rights reserved. Proprietary and confidential. No copying, modification, reverse engineering or publication without the prior written permission of BSI. See licence.html. -->
 <html lang="en">
 <head>
@@ -75,7 +75,7 @@ input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9a
 </head>
 <body>
 <div id="view"></div>
-<div id="brand"><img src="img/BSI_Ingoa_Logo.png" alt="Bioeconomy Science Institute"></div>
+<div id="brand"><a href="https://www.bioeconomyscience.co.nz/" target="_blank" rel="noopener"><img src="img/BSI_Ingoa_Logo.png" alt="Bioeconomy Science Institute"></a></div>
 <div id="site-card"><div id="site"></div><div id="sitemeta"></div></div>
 <aside id="side">
   <details open><summary>Sun</summary><div class="group">
@@ -137,7 +137,6 @@ input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9a
 <div id="credit"><button id="sources-open" type="button">Sources</button> <a href="licence.html" target="_blank" rel="noopener">&copy; 2026 Bioeconomy Science Institute. All rights reserved.</a></div>
 <div id="sources"><button id="sources-close" type="button">Close</button>
 <h2>Data and publication sources</h2>
-<p>* details to be confirmed against the publication.</p>
 <h3>Data</h3>
 <p>Bioeconomy Science Institute. (n.d.). <i>Permanent sample plot records, BSI trials: tree measurements and plot summaries</i> [Unpublished data set]. Used for the measured plots, site index, 300 Index, planted stocking, pruning and thinning records. The measured plots also take their mean annual temperature and plot area from the plot summary, for the branch model.</p>
 <p>Bioeconomy Science Institute. (n.d.). <i>Stem defect codes in New Zealand radiata pine permanent sample plots, by age class</i> [Unpublished data set]. Used for fork, broken top, crook and large knot rates.</p>
@@ -151,41 +150,45 @@ input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9a
 <p>Mullan, B., Sood, A., Stuart, S., &amp; Carey-Smith, T. (2018). <i>Climate change projections for New Zealand: Atmosphere projections based on simulations from the IPCC Fifth Assessment</i> (2nd ed.). Ministry for the Environment. <a href="https://environment.govt.nz/assets/Publications/Files/Climate-change-projections-2nd-edition-final.pdf" target="_blank" rel="noopener">https://environment.govt.nz/assets/Publications/Files/Climate-change-projections-2nd-edition-final.pdf</a> RCP 4.5 projection.</p>
 <p>Leathwick, J., Morgan, F., Wilson, G., Rutledge, D., McLeod, M., &amp; Johnston, K. (2002). <i>Land environments of New Zealand: A technical guide</i>. Ministry for the Environment. <a href="https://oldwww.landcareresearch.co.nz/__data/assets/pdf_file/0020/21773/LENZ_Technical_Guide.pdf" target="_blank" rel="noopener">https://oldwww.landcareresearch.co.nz/__data/assets/pdf_file/0020/21773/LENZ_Technical_Guide.pdf</a> Mean annual air temperature used by the branch model.</p>
 <p>National Institute of Water and Atmospheric Research. (n.d.). <i>Virtual Climate Station Network (VCSN) data: Technical description</i>. <a href="https://niwa.co.nz/climate-and-weather/virtual-climate-station-network-vcsn-data-technical-description" target="_blank" rel="noopener">https://niwa.co.nz/climate-and-weather/virtual-climate-station-network-vcsn-data-technical-description</a> Daily maximum and minimum temperature; mean annual air temperature used by the wood density model.</p>
-<p>National Institute of Water and Atmospheric Research. (n.d.). <i>Atmospheric carbon dioxide record</i> [Data set]. Starting CO2 and its yearly rise.*</p>
-<p>Leathwick, J. R., &amp; Stephens, R. T. T. (1998). <i>Climate surfaces for New Zealand</i> (Landcare Research Contract Report LC9798/126). Landcare Research. Annual precipitation per plot; whether the plot values come from this layer is not confirmed.*</p>
+<p>National Institute of Water and Atmospheric Research. (n.d.). <i>Atmospheric carbon dioxide record</i> [Data set]. Starting CO2 and its yearly rise.</p>
+<p>Leathwick, J. R., &amp; Stephens, R. T. T. (1998). <i>Climate surfaces for New Zealand</i> (Landcare Research Contract Report LC9798/126). Landcare Research. Annual precipitation per plot</p>
 <p>Barringer, J. R. F., Pairman, D., &amp; McNeill, S. J. (2002). <i>Development of a high-resolution digital elevation model for New Zealand</i> (Landcare Research Contract Report LC0102/170). Landcare Research. Elevation per plot.</p>
 <p>Watt, M. S., &amp; Palmer, D. J. (2012). Use of regression kriging to develop a carbon:nitrogen ratio surface for New Zealand. <i>Geoderma, 183</i>, 49-57. Soil carbon and nitrogen per plot.</p>
 <h3>Models and software</h3>
 <p>Battaglia, M., Sands, P., White, D., &amp; Mummery, D. (2004). CABALA: A linked carbon, water and nitrogen model of forest growth for silvicultural decision support. <i>Forest Ecology and Management, 193</i>(1-2), 251-282. Tree and stand growth, rooting depth, root and foliage mass.</p>
-<p>Battaglia, M., Bruce, J., Latham, R., O&#x27;Grady, A., &amp; Greenwood, A. (2015). Process-based size-class distribution model of trees within forest plantations: A hierarchical modeling approach. <i>Forest Ecology and Management, 344</i>, 63-72. Individual tree module.*</p>
-<p>New Zealand Forest Research Institute. (2013). <i>Forecaster</i> (Version 2.3) [Computer software]. ATLAS Technology. Log cutting of the measured plots; source of the branch, taper, volume, sweep, forking, heartwood, density and bucking models ported to R in .</p>
-<p>West, G. G., Moore, J. R., Shula, R. G., Harrington, J. J., Snook, J., Gordon, J. A., &amp; Riordan, M. P. (2013). Forest management DSS development in New Zealand. In J. Tucek, R. Smrecek, A. Majlingova, &amp; J. Garcia-Gonzalo (Eds.), <i>Implementation of DSS tools into the forestry practice</i> (pp. 153-163). Technical University in Zvolen.*</p>
-<p>New Zealand Farm Forestry Association. (n.d.). <i>Radiata pine calculator</i> (Version 4.0) [Computer software]. Log grade definitions.*</p>
-<p>three.js authors. (n.d.). <i>three.js</i> [Computer software]. <a href="https://threejs.org." target="_blank" rel="noopener">https://threejs.org.</a> 3D drawing.</p>
+<p>Battaglia, M., Bruce, J., Latham, R., O'Grady, A., &amp; Greenwood, A. (2015). Process-based size-class distribution model of trees within forest plantations: A hierarchical modeling approach. <i>Forest Ecology and Management, 344</i>, 63-72. Individual tree module.</p>
+<p>New Zealand Forest Research Institute. (2013). <i>Forecaster</i> (Version 2.3) [Computer software]. ATLAS Technology. Log cutting of the measured plots; source of the branch, taper, volume, sweep, forking, heartwood, density and bucking models.</p>
+<p>West, G. G., Moore, J. R., Shula, R. G., Harrington, J. J., Snook, J., Gordon, J. A., &amp; Riordan, M. P. (2013). Forest management DSS development in New Zealand. In J. Tucek, R. Smrecek, A. Majlingova, &amp; J. Garcia-Gonzalo (Eds.), <i>Implementation of DSS tools into the forestry practice</i> (pp. 153-163). Technical University in Zvolen.</p>
+<p>New Zealand Farm Forestry Association. (n.d.). <i>Radiata pine calculator</i> (Version 4.0) [Computer software]. Log grade definitions.</p>
+<p>three.js authors. (n.d.). <i>three.js</i> [Computer software]. <a href="https://threejs.org" target="_blank" rel="noopener">https://threejs.org</a>. 3D drawing.</p>
 <h3>Publications: branches, stem form and logs</h3>
 <p>Grace, J. C., Pont, D., Goulding, C. J., &amp; Rawley, B. (1999). Modelling branch development for forest management. <i>New Zealand Journal of Forestry Science, 29</i>(3), 391-408. Blossim branch model.</p>
 <p>Inglis, C. S., &amp; Cleland, M. R. (1982). <i>Predicting final branch size in thinned radiata pine stands</i> (FRI Bulletin No. 3). Forest Research Institute. Branch index.</p>
 <p>Whiteside, I. D. (1982). <i>Predicting radiata pine gross sawlog values and timber grades from log variables</i> (FRI Bulletin No. 4). Forest Research Institute. Branch index.</p>
-<p>Knowles, R. L., &amp; Kimberley, M. O. (1997). Branch index model for radiata pine [Model in Forecaster and the Radiata Pine Calculator]. New Zealand Forest Research Institute.*</p>
-<p>Knowles, R. L., West, G. G., &amp; Koehler, A. R. (1987). <i>Predicting &quot;diameter-over-stubs&quot; in pruned stands of radiata pine</i> (FRI Bulletin No. 12). Forest Research Institute. Diameter over stubs in the Radiata Pine Calculator; Forecaster uses its later DOS1999 version.*</p>
+<p>Knowles, R. L., &amp; Kimberley, M. O. (1997). Branch index model for radiata pine [Model in Forecaster and the Radiata Pine Calculator]. New Zealand Forest Research Institute.</p>
+<p>Kimberley, M., &amp; Knowles, R. L. (1993). <i>A model to predict branch index in radiata pine direct sawlog regimes</i> (Project Record No. 3655). New Zealand Forest Research Institute. Branch index.</p>
+<p>McElwee, H., &amp; Knowles, R. L. (2000). <i>Development of alternative functions for predicting "diameter over stubs" and maximum branch diameter on the DOS whorl for radiata pine</i>. New Zealand Forest Research Institute. Diameter over stubs.</p>
+<p>Marshall, H. (2007). <i>Forecaster fork and sweep model</i> (Report No. 108). Plantation Management Cooperative. Sweep and forking models.</p>
+<p>Silcock, P. (2007). <i>Rationalisation of volume and taper functions</i> (Report No. 104). Plantation Management Cooperative. Volume and taper tables.</p>
+<p>Knowles, R. L., West, G. G., &amp; Koehler, A. R. (1987). <i>Predicting "diameter-over-stubs" in pruned stands of radiata pine</i> (FRI Bulletin No. 12). Forest Research Institute. Diameter over stubs in the Radiata Pine Calculator; Forecaster uses its later DOS1999 version.</p>
 <p>Kimberley, M., Cown, D., &amp; McKinley, R. (2011). <i>Modelling radiata pine wood density in relation to site, climate and genetic factors</i> (Report No. FFR-R064). Future Forests Research. Wood density model FFRDensity2011.</p>
 <p>Kimberley, M. O., Cown, D. J., McKinley, R. B., Moore, J. R., &amp; Dowling, L. J. (2015). Modelling variation in wood density within and among trees in stands of New Zealand-grown radiata pine. <i>New Zealand Journal of Forestry Science, 45</i>, Article 22. Wood density model FFRDensity2011.</p>
-<p>Kimberley, M. O., Moore, J. R., &amp; Dungey, H. S. (2016). Modelling the effects of genetic improvement on radiata pine wood density. <i>New Zealand Journal of Forestry Science, 46</i>.* Wood density model FFRDensity2011.</p>
+<p>Kimberley, M. O., Moore, J. R., &amp; Dungey, H. S. (2016). Modelling the effects of genetic improvement on radiata pine wood density. <i>New Zealand Journal of Forestry Science, 46</i>. Wood density model FFRDensity2011.</p>
 <p>Rawley, B. (2009). <i>Heartwood and green-density models for Pinus radiata</i> (WQI Report STR 28). Wood Quality Initiative. Heartwood model FFRWQI2009.</p>
 <p>Woollons, R., Manley, B., &amp; Rawley, B. (2008). <i>Revision of some equations in the WQI acoustic velocity model</i> (WQI Report No. INT 13). Wood Quality Initiative. Stiffness model.</p>
-<p>Gordon, A. D., &amp; Budianto, M. (1999). <i>Three-point taper equation for radiata pine, all New Zealand</i> (Report No. 66). Forest and Farm Plantation Management Cooperative. Taper and volume tables 460.*</p>
+<p>Gordon, A., &amp; Budianto, M. (1999). A 3-point system volume and taper equation for radiata pine (Report No. 66). Forest and Farm Plantation Management Cooperative. Taper and volume tables 460.</p>
 <p>van der Colff, M., &amp; Kimberley, M. O. (2013). A national height-age model for Pinus radiata in New Zealand. <i>New Zealand Journal of Forestry Science, 43</i>, Article 4. Height-age table 112 (Forecaster cites a 2004 version).</p>
 <p>Kimberley, M. O., West, G. G., Dean, M. G., &amp; Knowles, R. L. (2005). The 300 Index: A volume productivity index for radiata pine. <i>New Zealand Journal of Forestry, 50</i>(2), 13-18.</p>
-<p>Tennent, R. B. (1986). Intra-annual growth of young Pinus radiata in New Zealand. <i>New Zealand Journal of Forestry Science, 16</i>(2), 166-175. Monthly growth pattern.*</p>
+<p>Tennent, R. B. (1986). Intra-annual growth of young Pinus radiata in New Zealand. <i>New Zealand Journal of Forestry Science, 16</i>(2), 166-175. Monthly growth pattern.</p>
 <p>Young, G. D., McConchie, D. L., &amp; McKinley, R. B. (1991). Utilisation of 25-year-old Pinus radiata. Part 1: Wood properties. <i>New Zealand Journal of Forestry Science, 21</i>(2/3), 217-227. Cubic metres per tonne.</p>
 <p>Reilly, W. I. (1973). A conformal mapping projection with minimum scale error. <i>Survey Review, 22</i>(168), 57-71. Map grid conversion.</p>
-<p>Shinozaki, K., Yoda, K., Hozumi, K., &amp; Kira, T. (1964). A quantitative analysis of plant form: The pipe model theory. I. Basic analyses. <i>Japanese Journal of Ecology, 14</i>(3), 97-105. Basis of the foliage rule (leaf area shared by live branch cross-section); not cited in the code.</p>
+<p>Shinozaki, K., Yoda, K., Hozumi, K., &amp; Kira, T. (1964). A quantitative analysis of plant form: The pipe model theory. I. Basic analyses. <i>Japanese Journal of Ecology, 14</i>(3), 97-105. Basis of the foliage rule (leaf area shared by live branch cross-section).</p>
 <h3>Publications: roots</h3>
-<p>Watson, A., &amp; O&#x27;Loughlin, C. (1990). Structural root morphology and biomass of three age-classes of Pinus radiata. <i>New Zealand Journal of Forestry Science, 20</i>(1), 97-110.</p>
+<p>Watson, A., &amp; O'Loughlin, C. (1990). Structural root morphology and biomass of three age-classes of Pinus radiata. <i>New Zealand Journal of Forestry Science, 20</i>(1), 97-110.</p>
 <p>Balneaves, J. M., &amp; De La Mare, P. J. (1989). Root patterns of Pinus radiata on five ripping treatments in a Canterbury forest. <i>New Zealand Journal of Forestry Science, 19</i>(1), 29-40.</p>
 <p>Watson, A. J., &amp; Tombleson, J. D. (2004). Toppling in young pines: Temporal changes in root system characteristics of bare-root seedlings and cuttings. <i>New Zealand Journal of Forestry Science, 34</i>(1), 39-48.</p>
 <p>Marden, M., Rowan, D., &amp; Lambie, S. (2016). Root development and whole-tree allometry of juvenile trees of five seed lots of Pinus radiata D.Don: Implications for forest establishment on erosion-prone terrain, East Coast region, North Island, New Zealand. <i>New Zealand Journal of Forestry Science, 46</i>, Article 24.</p>
-<p>Beets, P. N., Pearce, S. H., Oliver, G. R., &amp; Clinton, P. W. (2007). Root/shoot ratios for deriving below-ground biomass of Pinus radiata stands. <i>New Zealand Journal of Forestry Science, 37</i>(2), 267-288.*</p>
+<p>Beets, P. N., Pearce, S. H., Oliver, G. R., &amp; Clinton, P. W. (2007). Root/shoot ratios for deriving below-ground biomass of Pinus radiata stands. <i>New Zealand Journal of Forestry Science, 37</i>(2), 267-288.</p>
 </div>
 <div id="message">Choose a dataset (bottom left) to start.</div>
 <script src="lib/three.min.js"></script>
