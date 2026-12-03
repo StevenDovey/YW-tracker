@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- #04.12.26 #73 -->
+<!-- #04.12.26 #76 -->
 <!-- Copyright (c) 2026 Bioeconomy Science Institute. All rights reserved. Proprietary and confidential. No copying, modification, reverse engineering or publication without the prior written permission of BSI. See licence.html. -->
 <html lang="en">
 <head>
@@ -90,10 +90,12 @@ input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9a
     <div class="row"><span>Branch death</span><select id="mortality"><option value="cabala">CABALA crown base</option><option value="blossim">Blossim</option></select></div>
     <div class="checks two">
       <label><input id="ghost" type="checkbox" checked> Thinned, dead</label>
+      <label><input id="show-crown" type="checkbox" checked> Crown</label>
       <label><input id="show-branches" type="checkbox" checked> Branches</label>
       <label><input id="show-roots" type="checkbox"> Roots</label>
       <label><input id="show-defects" type="checkbox"> Defects</label>
       <label><input id="show-grades" type="checkbox"> Log grades</label>
+      <label><input id="show-shadows" type="checkbox" checked> Shadows</label>
     </div>
     <div id="defect-key" class="key"><span style="color:#d32f2f">&#9632;</span> fork <span style="color:#8e24aa">&#9632;</span> broken top <span style="color:#ef6c00">&#9632;</span> crook <span style="color:#1e88e5">&#9632;</span> large knots</div>
     <div id="grade-key" class="key"></div>
@@ -474,7 +476,9 @@ function load(d) {
   thinCrowns = new THREE.InstancedMesh(crownGeo, thinMat, n);
   deadTrunks = new THREE.InstancedMesh(trunkGeo, deadMat, n);
   deadCrowns = new THREE.InstancedMesh(crownGeo, deadMat, n);
-  [trunks, crowns, thinTrunks, thinCrowns, deadTrunks, deadCrowns].forEach((im) => { im.castShadow = true; im.frustumCulled = false; });
+  [trunks, crowns, thinTrunks, thinCrowns, deadTrunks, deadCrowns].forEach((im) => { im.frustumCulled = false; });
+  // Thinned and dead trees are see-through markers, so they cast no shadow.
+  trunks.castShadow = crowns.castShadow = true;
   crowns.setColorAt(0, POP_COL[0]);
   world.add(trunks, crowns, thinTrunks, thinCrowns, deadTrunks, deadCrowns);
   // A coloured band on the stem at each defect's height (fork height, or the centre of a defect zone); a tree can carry several.
@@ -546,7 +550,7 @@ function buildDetail(d) {
   rootArch = d.roots ? buildRootArch(d) : null;
   if (arch) {
     const sideTufts = TUFTS.filter((T) => T.side !== 0).length;
-    branchMesh = makeInstanced(branchGeo, branchMat, arch.count * (1 + sideTufts), true, false);
+    branchMesh = makeInstanced(branchGeo, branchMat, arch.count * (1 + sideTufts), true, true);
     leafMesh = makeInstanced(leafGeo, crownMat, arch.count * (TUFTS.length + 1) + n * STEM_LEVELS * STEM_TUFTS, true, true);
   }
   if (rootArch) {
@@ -917,6 +921,9 @@ function render(k) {
   const showGhost = el("ghost").checked;
   const showBranches = el("show-branches").checked && arch !== null;
   const showRoots = el("show-roots").checked && rootArch !== null;
+  // A hidden mesh casts no shadow, so the crown shadows go with the crowns (a see-through crown still casts one).
+  crowns.visible = el("show-crown").checked;
+  if (leafMesh) leafMesh.visible = crowns.visible;
   const tiny = 1e-4;
   const hide = (i) => { [thinTrunks, thinCrowns, deadTrunks, deadCrowns].forEach((im) => setMatrix(im, i, d.trees[i].x ?? d.trees[i].col * within, 0, d.trees[i].z ?? d.trees[i].row * between, tiny, tiny, tiny)); };
   let alive = 0, dead = 0, thinned = 0, sumBA = 0, sumD2 = 0;
@@ -1057,6 +1064,8 @@ el("play").addEventListener("click", () => {
 el("month").addEventListener("input", (e) => { month = parseInt(e.target.value, 10); });
 ["thick", "bthick", "ghost", "colour", "mortality"].forEach((id) => el(id).addEventListener("input", () => { rendered = -1; }));
 el("show-branches").addEventListener("change", () => { rendered = -1; });
+el("show-crown").addEventListener("change", () => { rendered = -1; });
+el("show-shadows").addEventListener("change", (e) => { sun.castShadow = e.target.checked; });
 el("show-defects").addEventListener("change", () => { rendered = -1; });
 el("show-grades").addEventListener("change", () => { rendered = -1; });
 el("sources-open").addEventListener("click", () => { el("sources").style.display = "block"; });
