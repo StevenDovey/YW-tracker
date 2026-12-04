@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- #04.12.26 #88 -->
+<!-- #05.12.26 #3 -->
 <!-- Copyright (c) 2026 Bioeconomy Science Institute. All rights reserved. Proprietary and confidential. No copying, modification, reverse engineering or publication without the prior written permission of BSI. See licence.html. -->
 <html lang="en">
 <head>
@@ -17,8 +17,12 @@ input[type=range] { accent-color: var(--teal); }
 #brand { position: absolute; top: 12px; left: 12px; width: var(--side); box-sizing: border-box; background: var(--teal); border-radius: 10px; padding: 10px 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
 #brand img { display: block; height: 46px; }
 #side { position: absolute; top: 86px; max-height: calc(100% - 280px); left: 12px; width: var(--side); background: var(--card); border-radius: 10px; overflow-y: auto; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
-#site-card { display: none; position: absolute; top: 12px; left: calc(50% + (var(--side) + 24px - 324px) / 2); transform: translateX(-50%); background: var(--card); border-radius: 10px; padding: 6px 22px; text-align: center; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+#site-card { display: none; position: absolute; top: 12px; left: calc(50% + (var(--side) + 24px - 324px) / 2); transform: translateX(-50%); background: var(--card); border-radius: 10px; padding: 6px 8px; text-align: center; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
 #site { font-size: 24px; font-weight: 600; line-height: 1.2; }
+#site-type { display: flex; justify-content: center; gap: 4px; margin-top: 3px; }
+#site-type button { padding: 1px 8px; font-size: 11px; }
+#site-type button.on { background: var(--teal); color: var(--pale); }
+#site-type button:disabled { opacity: 0.35; cursor: default; background: var(--pale); }
 #sitemeta { color: var(--muted); font-size: 12px; }
 details { border-bottom: 1px solid var(--line); }
 summary { padding: 6px 12px; font-weight: 600; color: var(--teal); cursor: pointer; list-style: none; }
@@ -81,7 +85,7 @@ fetch("https://itcabalatreeview.goatcounter.com/counter/TOTAL.json").then((r) =>
 <body>
 <div id="view"></div>
 <div id="brand"><a href="https://www.bioeconomyscience.co.nz/" target="_blank" rel="noopener"><img src="img/BSI_Ingoa_Logo.png" alt="Bioeconomy Science Institute"></a></div>
-<div id="site-card"><div id="site"></div><div id="sitemeta"></div></div>
+<div id="site-card"><div id="site"></div><div id="sitemeta"></div><div id="site-type"><button id="site-prev">&#9664;</button><button id="type-0">CABALA</button><button id="type-1">Measured</button><button id="site-next">&#9654;</button></div></div>
 <aside id="side">
   <details open><summary>Sun</summary><div class="group">
     <div class="row"><span>Month</span><span><button id="sm-prev">&#9664;</button> <b id="sm-label" style="display:inline-block;min-width:2.6em;text-align:center">Jan</b> <button id="sm-next">&#9654;</button></span></div>
@@ -1180,9 +1184,42 @@ pickers.forEach((select) => select.addEventListener("change", () => {
   if (!select.value) return;
   pickers.forEach((other) => { if (other !== select) other.value = ""; });
   openDataset(select.value);
+  updateSiteNav();
+}));
+
+// Title arrows step through the open list; the type buttons switch to the same site in the other list.
+const activePicker = () => pickers.find((p) => p.value);
+function siteMatch(name) {
+  const site = name.match(/^(?:Site|Measured)_(\d+)/)[1];
+  if (name.startsWith("Measured_")) return [...pickers[0].options].map((o) => o.value).find((v) => v === "Site_" + site);
+  return [...pickers[1].options].map((o) => o.value).find((v) => v.startsWith("Measured_" + site + "_"));
+}
+function pickDataset(select, value) {
+  select.value = value;
+  select.dispatchEvent(new Event("change"));
+}
+function stepSite(dir) {
+  const p = activePicker();
+  const n = p.options.length - 1;
+  pickDataset(p, p.options[(p.selectedIndex - 1 + dir + n) % n + 1].value);
+}
+function updateSiteNav() {
+  const p = activePicker();
+  const k = pickers.indexOf(p);
+  const match = siteMatch(p.value);
+  el("type-" + k).classList.add("on");
+  el("type-" + k).disabled = false;
+  el("type-" + (1 - k)).classList.remove("on");
+  el("type-" + (1 - k)).disabled = !match;
+}
+el("site-prev").addEventListener("click", () => stepSite(-1));
+el("site-next").addEventListener("click", () => stepSite(1));
+[0, 1].forEach((k) => el("type-" + k).addEventListener("click", () => {
+  const p = activePicker();
+  if (pickers.indexOf(p) !== k) pickDataset(pickers[k], siteMatch(p.value));
 }));
 // Opens the first CABALA site on start.
-if (pickers[0].options.length > 1) { pickers[0].selectedIndex = 1; openDataset(pickers[0].value); }
+if (pickers[0].options.length > 1) { pickers[0].selectedIndex = 1; openDataset(pickers[0].value); updateSiteNav(); }
 if (!(window.CABALA_INDEX || []).length) el("message").textContent = "No Data";
 
 const violinSets = { dbh: [], ht: [] };
