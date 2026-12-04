@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- #04.12.26 #87 -->
+<!-- #04.12.26 #88 -->
 <!-- Copyright (c) 2026 Bioeconomy Science Institute. All rights reserved. Proprietary and confidential. No copying, modification, reverse engineering or publication without the prior written permission of BSI. See licence.html. -->
 <html lang="en">
 <head>
@@ -51,14 +51,14 @@ input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9a
 #sources p { margin: 0 0 6px; padding-left: 22px; text-indent: -22px; }
 #sources-close { float: right; cursor: pointer; }
 #right { position: absolute; top: 12px; right: 12px; width: 300px; box-sizing: content-box; padding: 0 6px 6px 6px; max-height: calc(100vh - 84px); overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-#stats, #legend { width: 140px; }
+#stats { width: 120px; }
 #violins { background: var(--chart); border-radius: 8px; padding: 4px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
 #violins canvas { display: block; }
-#stats, #legend { background: var(--chart); border-radius: 8px; padding: 5px 10px; line-height: 1.35; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+#stats, #legend { background: var(--chart); border-radius: 8px; padding: 3px 8px; line-height: 1.15; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
 #stats .rows { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
 #stats .rows span:nth-child(odd) { color: var(--muted); }
 #stats .rows span:nth-child(even) { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-#legend { line-height: 1.55; }
+#legend { display: flex; gap: 8px; white-space: nowrap; }
 #logs { width: 300px; box-sizing: border-box; flex-shrink: 0; background: var(--chart); border-radius: 8px; padding: 10px 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); font-variant-numeric: tabular-nums; }
 #logs h4 { margin: 0 0 8px; font-size: 12px; }
 #logs .lg { display: grid; grid-template-columns: 1fr 70px 80px; align-items: center; column-gap: 10px; padding: 2px 0; line-height: 1.4; white-space: nowrap; }
@@ -66,7 +66,7 @@ input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9a
 #logs .lg span:not(:first-child) { text-align: right; font-weight: 600; }
 #logs .hd span { font-weight: 600; color: var(--text); font-size: 11px; }
 #logs .tot { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
-#legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+#legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
 #transport { position: absolute; left: calc(var(--side) + 24px); right: 12px; bottom: 28px; background: var(--card); border-radius: 10px; padding: 4px 10px; display: flex; align-items: center; gap: 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
 #month { flex: 1; min-width: 120px; }
 #date { min-width: 170px; font-variant-numeric: tabular-nums; }
