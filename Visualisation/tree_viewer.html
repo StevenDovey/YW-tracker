@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- #04.12.26 #82 -->
+<!-- #04.12.26 #86 -->
 <!-- Copyright (c) 2026 Bioeconomy Science Institute. All rights reserved. Proprietary and confidential. No copying, modification, reverse engineering or publication without the prior written permission of BSI. See licence.html. -->
 <html lang="en">
 <head>
@@ -75,8 +75,7 @@ input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9a
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap">
 <script data-goatcounter="https://itcabalatreeview.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
-// Total visits from GoatCounter (needs "Allow adding visitor counts on your website" in its settings); shows nothing if unavailable.
-fetch("https://itcabalatreeview.goatcounter.com/counter/TOTAL.json").then((r) => r.json()).then((j) => { document.getElementById("visits").textContent = j.count + " visits"; });
+fetch("https://itcabalatreeview.goatcounter.com/counter/TOTAL.json").then((r) => r.json()).then((j) => { document.getElementById("visits").textContent = j.count; });
 </script>
 </head>
 <body>
@@ -375,7 +374,7 @@ const el = (id) => document.getElementById(id);
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3(), col = new THREE.Color();
 const POP_COL = [new THREE.Color(0x1b5e20), new THREE.Color(0x7cb342)];
 const LOW_COL = new THREE.Color(0xc6e377), HIGH_COL = new THREE.Color(0x0b4f1c);
-const PSP_COL = "#a8322d";
+const MEASURED_COL = "#a8322d";
 function bindColour(id, apply) { el(id).addEventListener("input", (e) => { apply(e.target.value); rendered = -1; }); }
 function setOpacity(mat, o) { mat.opacity = o; mat.transparent = o < 1; mat.depthWrite = o >= 1; mat.needsUpdate = true; }
 function bindOpacity(id, mat) { el(id).addEventListener("input", (e) => setOpacity(mat, parseFloat(e.target.value))); setOpacity(mat, parseFloat(el(id).value)); }
@@ -529,7 +528,7 @@ function load(d) {
 
   el("month").max = m - 1;
   // Shown as data type and site number only, so the trial code stays private.
-  el("site").textContent = d.scenario.replace(/^FR380_(\d+)_\d+$/, "CABALA Site $1").replace(/^PSP FR 380\/ ?(\d+) \d+\/ ?(\d+)$/, "Measured Site $1-$2");
+  el("site").textContent = d.scenario.replace(/^Site_(\d+)$/, "CABALA Site $1").replace(/^Measured_(\d+)_(\d+)$/, "Measured Site $1-$2");
   el("sitemeta").textContent = n + " trees planted";
   el("site-card").style.display = "block";
   el("message").style.display = "none";
@@ -624,14 +623,14 @@ function crownColour(i, k, out) {
   return out.copy(POP_COL[data.trees[i].pop === 2 ? 1 : 0]);
 }
 
-// Same formula as live_length() in build_tree_json.R section 1, evaluated here each month for drawing
+// Live branch length, evaluated each month for drawing
 function liveLength(A, i, k, pos, sinA, fr) {
   const ht = A.htMax[i][k], cb = A.cbMax[i][k];
   const rel = Math.min(Math.max((ht - pos) / Math.max(ht - cb, 0.05), 0), 1);
   return A.cwMax[i][k] / 2 * Math.pow(rel, 0.75) / sinA * fr;
 }
 
-// Blossim branches, crown running maxima and life events come from build_tree_json.R sections 3 to 7; here they are only unpacked
+// Blossim branches, crown running maxima and life events are unpacked from the data file
 function buildArch(d) {
   const B = d.branches, count = B.pos.length;
   const f32 = (a, s) => Float32Array.from(a, (v) => v * s);
@@ -650,7 +649,7 @@ function buildArch(d) {
   };
 }
 
-// Branch diameter (mm) at age t, interpolated like diam_at() in build_tree_json.R: 0 at the start of the
+// Branch diameter (mm) at age t: 0 at the start of the
 // shoot year, then the yearly Blossim diameters from age a0
 function branchDiam(A, b, t) {
   const s = A.dhStart[b], n = A.dhStart[b + 1] - s, x0 = A.x0[b], a0 = A.a0[b];
@@ -690,7 +689,7 @@ function updateBranches(k) {
       if (live) writeColour(branchMesh, nb, 1, 1, 1); else writeColour(branchMesh, nb, 0.72, 0.68, 0.62);
       nb++;
     }
-    // Pipe-model leaf area per branch = foliage k x diameter^2 (build_tree_json.R section 8).
+    // Pipe-model leaf area per branch = foliage k x diameter^2.
     // All foliage sits on the live branches: the leader's share is spread over them in proportion to diameter^2.
     // Each live branch carries needle tufts: three along it and one on each of two side branchlets.
     // What those slim tufts cannot hold goes into a heavier tuft at the branch base.
@@ -761,7 +760,7 @@ function updateBranches(k) {
   flush(leafMesh, nf);
 }
 
-// Root architecture draws come from build_tree_json.R section 8; here they are only unpacked
+// Root architecture draws, unpacked from the data file
 function buildRootArch(d) {
   const R = d.roots, L = R.lat, n = d.trees.length;
   const trees = [];
@@ -789,7 +788,7 @@ function buildRootArch(d) {
 }
 
 // Lateral reach (m) of every lateral in every month.
-// The stand's mean reach follows CABALA root spread (build_tree_json.R reach_within, reach_between).
+// The stand's mean reach follows CABALA root spread.
 // Each lateral may reach half way to the nearest live tree in its direction, so when a neighbour is thinned or dies
 // the lateral has room again and takes the growth CABALA then gives the stand. A lateral never shortens.
 function lateralReach(d) {
@@ -861,7 +860,7 @@ function updateRoots(k) {
   const d = data, R = rootArch;
   const within = d.spacing.within_rows_m, between = d.spacing.between_rows_m;
   const thick = parseFloat(el("thick").value);
-  // Root depth, bole, lateral reach and radii, root volumes and fine root counts from build_tree_json.R section 10
+  // Root depth, bole, lateral reach and radii, root volumes and fine root counts from the data file
   const RD = d.roots, F = RD.fine;
   const depth = d.root_depth[k] / 100;
   const split = RD.lat_split, boleLen = RD.bole_len[k] / 100;
@@ -1143,7 +1142,7 @@ el("cam-iso").addEventListener("click", () => { if (data) setCamera("iso"); });
 el("cam-top").addEventListener("click", () => { if (data) setCamera("top"); });
 el("cam-side").addEventListener("click", () => { if (data) setCamera("side"); });
 
-// Trial data files hold the JSON zlib-compressed and base64-encoded (log_outputs.R write_viewer_js); unpacked once, then kept.
+// Trial data files hold the JSON zlib-compressed and base64-encoded; unpacked once, then kept.
 async function unpackDataset(name) {
   const packed = window.CABALA_DATA[name];
   if (typeof packed !== "string") return;
@@ -1165,7 +1164,7 @@ function openDataset(name) {
 }
 
 // Two drop-downs: CABALA trials (by trial number) and measured plots (trial-plot); choosing one clears the other.
-const pickers = [["CABALA", /^FR380_(\d+)_\d+$/, "$1"], ["Measured", /^PSP_FR_380_(\d+)_\d+_(\d+)$/, "$1-$2"]].map(([title, pattern, label]) => {
+const pickers = [["CABALA", /^Site_(\d+)$/, "$1"], ["Measured", /^Measured_(\d+)_(\d+)$/, "$1-$2"]].map(([title, pattern, label]) => {
   const names = (window.CABALA_INDEX || []).filter((n) => pattern.test(n))
     .sort((a, b) => a.replace(pattern, label).localeCompare(b.replace(pattern, label), undefined, { numeric: true }));
   const wrap = document.createElement("label");
@@ -1182,7 +1181,7 @@ pickers.forEach((select) => select.addEventListener("change", () => {
 }));
 // Opens the first CABALA site on start.
 if (pickers[0].options.length > 1) { pickers[0].selectedIndex = 1; openDataset(pickers[0].value); }
-if (!(window.CABALA_INDEX || []).length) el("message").textContent = "No datasets found in the data folder. Run build_tree_json.R or build_psp_json.R.";
+if (!(window.CABALA_INDEX || []).length) el("message").textContent = "No Data";
 
 const violinSets = { dbh: [], ht: [] };
 let violinRange = { dbh: 1, ht: 1, ageMin: 0, ageMax: 1 };
@@ -1287,10 +1286,10 @@ function drawViolin(canvas, sets, current, label, hi, psp) {
   ctx.lineTo(X(current.age), H - B);
   ctx.stroke();
   draw(current, "rgba(217,130,43,0.55)", "#d9822b");
-  // Measured PSP plot: median line, 25-75% thick bar and 5-95% whiskers at each measurement (percentiles from build_tree_json.R)
+  // Measured plot: median line, 25-75% thick bar and 5-95% whiskers at each measurement
   if (psp) {
-    ctx.strokeStyle = PSP_COL;
-    ctx.fillStyle = PSP_COL;
+    ctx.strokeStyle = MEASURED_COL;
+    ctx.fillStyle = MEASURED_COL;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     psp.age.forEach((a, j) => { if (j === 0) ctx.moveTo(X(a), Y(psp.q[j][2])); else ctx.lineTo(X(a), Y(psp.q[j][2])); });
@@ -1306,11 +1305,11 @@ function drawViolin(canvas, sets, current, label, hi, psp) {
       ctx.fillRect(x - 2, Y(r[3]), 4, Y(r[1]) - Y(r[3]));
     });
     ctx.textAlign = "right";
-    ctx.fillText("PSP median, 25-75%, 5-95%", W - R, 10);
+    ctx.fillText("Measured median, 25-75%, 5-95%", W - R, 10);
   }
 }
 
-// Log yield if the stand were felled at the current whole age: m3/ha by grade from build_tree_json.R section 16
+// Log yield if the stand were felled at the current whole age: m3/ha by grade
 function drawLogs(k) {
   const L = data.logs, box = el("logs");
   box.hidden = !L;
