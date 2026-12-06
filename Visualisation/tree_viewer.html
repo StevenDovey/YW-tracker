@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- #05.12.26 #3 -->
+<!-- #06.12.26 #10 -->
 <!-- Copyright (c) 2026 Bioeconomy Science Institute. All rights reserved. Proprietary and confidential. No copying, modification, reverse engineering or publication without the prior written permission of BSI. See licence.html. -->
 <html lang="en">
 <head>
@@ -62,7 +62,7 @@ input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9a
 #stats .rows { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
 #stats .rows span:nth-child(odd) { color: var(--muted); }
 #stats .rows span:nth-child(even) { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-#legend { display: flex; gap: 8px; white-space: nowrap; }
+#legend { display: flex; flex-wrap: wrap; gap: 2px 8px; white-space: nowrap; font-size: 0.85em; }
 #logs { width: 300px; box-sizing: border-box; flex-shrink: 0; background: var(--chart); border-radius: 8px; padding: 10px 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); font-variant-numeric: tabular-nums; }
 #logs h4 { margin: 0 0 8px; font-size: 12px; }
 #logs .lg { display: grid; grid-template-columns: 1fr 70px 80px; align-items: center; column-gap: 10px; padding: 2px 0; line-height: 1.4; white-space: nowrap; }
@@ -70,7 +70,7 @@ input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9a
 #logs .lg span:not(:first-child) { text-align: right; font-weight: 600; }
 #logs .hd span { font-weight: 600; color: var(--text); font-size: 11px; }
 #logs .tot { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
-#legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+#legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; cursor: pointer; }
 #transport { position: absolute; left: calc(var(--side) + 24px); right: 12px; bottom: 28px; background: var(--card); border-radius: 10px; padding: 4px 10px; display: flex; align-items: center; gap: 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
 #month { flex: 1; min-width: 120px; }
 #date { min-width: 170px; font-variant-numeric: tabular-nums; }
@@ -119,7 +119,11 @@ fetch("https://itcabalatreeview.goatcounter.com/counter/TOTAL.json").then((r) =>
       <label><input id="c-pop1" type="color" value="#1b5e20">Crowns</label>
       <label><input id="c-pop2" type="color" value="#7cb342">Selfed</label>
       <label><input id="c-thin" type="color" value="#d9822b">Thinned</label>
-      <label><input id="c-dead" type="color" value="#ff0000">Dead</label>
+      <label><input id="c-dead-growth" type="color" value="#8e44ad">Decline</label>
+      <label><input id="c-dead-starvation" type="color" value="#e53935">Starve</label>
+      <label><input id="c-dead-zero" type="color" value="#f9d71c">Volume</label>
+      <label><input id="c-dead-drought" type="color" value="#8d6e63">Drought</label>
+      <label><input id="c-dead-belowcrown" type="color" value="#5c6bc0">Below</label>
     </div>
     <div class="checks"><span class="sub">See-through</span><label><input id="o-ground" type="checkbox"> Ground</label><label><input id="o-trunk" type="checkbox"> Trunks</label></div>
     <span class="sub">Opacity</span>
@@ -133,7 +137,11 @@ fetch("https://itcabalatreeview.goatcounter.com/counter/TOTAL.json").then((r) =>
 <div id="legend">
   <div><i id="lg-alive" style="background:#1b5e20"></i>Alive</div>
   <div><i id="lg-thin" style="background:#d9822b"></i>Thinned</div>
-  <div><i id="lg-dead" style="background:#ff0000"></i>Dead</div>
+  <div><i id="lg-dead-growth" style="background:#8e44ad"></i>Decline</div>
+  <div><i id="lg-dead-starvation" style="background:#e53935"></i>Starve</div>
+  <div><i id="lg-dead-zero" style="background:#f9d71c"></i>Volume</div>
+  <div><i id="lg-dead-drought" style="background:#8d6e63"></i>Drought</div>
+  <div><i id="lg-dead-belowcrown" style="background:#5c6bc0"></i>Below</div>
 </div>
 <div id="violins"><canvas id="vc-dbh" width="300" height="150"></canvas><canvas id="vc-ht" width="300" height="150"></canvas></div>
 <div id="logs" hidden></div>
@@ -299,7 +307,9 @@ const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a3d28, roughness: 0.
 const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, flatShading: true, vertexColors: true, side: THREE.DoubleSide });
 const groundMat = new THREE.MeshStandardMaterial({ color: 0x3c321e, roughness: 1 });
 const thinMat = new THREE.MeshStandardMaterial({ color: 0xd9822b, roughness: 0.9, transparent: true, opacity: 0.6, depthWrite: false });
-const deadMat = new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.9, transparent: true, opacity: 0.6, depthWrite: false });
+const deadMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true, opacity: 0.6, depthWrite: false });
+// Dead trees are coloured by the death type the engine recorded (tree "death" in the data); data built before 06.12.26 has none and must be rebuilt.
+const DEAD_COL = { growth: new THREE.Color("#8e44ad"), starvation: new THREE.Color("#e53935"), zero: new THREE.Color("#f9d71c"), drought: new THREE.Color("#8d6e63"), belowcrown: new THREE.Color("#5c6bc0") };
 function coneGeo(tipRatio, seg) {
   const g = new THREE.CylinderGeometry(tipRatio, 1, 1, seg, 1, true);
   g.rotateZ(-Math.PI / 2);
@@ -391,7 +401,9 @@ bindColour("c-root", (v) => rootMat.color.set(v));
 bindColour("c-pop1", (v) => POP_COL[0].set(v));
 bindColour("c-pop2", (v) => POP_COL[1].set(v));
 bindColour("c-thin", (v) => thinMat.color.set(v));
-bindColour("c-dead", (v) => deadMat.color.set(v));
+Object.keys(DEAD_COL).forEach((c) => bindColour("c-dead-" + c, (v) => { DEAD_COL[c].set(v); el("lg-dead-" + c).style.background = v; }));
+// Clicking a legend dot opens the matching colour picker.
+[["lg-alive", "c-pop1"], ["lg-thin", "c-thin"], ...Object.keys(DEAD_COL).map((c) => ["lg-dead-" + c, "c-dead-" + c])].forEach(([dot, input]) => el(dot).addEventListener("click", () => el(input).click()));
 bindSeeThrough("o-ground", groundMat);
 bindSeeThrough("o-trunk", trunkMat);
 bindOpacity("o-crown", crownMat);
@@ -492,6 +504,8 @@ function load(d) {
   // Thinned and dead trees are see-through markers, so they cast no shadow.
   trunks.castShadow = crowns.castShadow = true;
   crowns.setColorAt(0, POP_COL[0]);
+  deadTrunks.setColorAt(0, DEAD_COL.growth);
+  deadCrowns.setColorAt(0, DEAD_COL.growth);
   world.add(trunks, crowns, thinTrunks, thinCrowns, deadTrunks, deadCrowns);
   // A coloured band on the stem at each defect's height (fork height, or the centre of a defect zone); a tree can carry several.
   defectMarks = new THREE.InstancedMesh(trunkGeo, defectMat, 4 * n);
@@ -675,13 +689,20 @@ function updateBranches(k) {
     if (d.alive[i][k] !== 1) continue;
     const t = d.trees[i];
     const tx = t.x ?? t.col * within, tz = t.z ?? t.row * between;
+    // Live branches are stretched so the longest reaches CABALA's crown radius, so crowns meet when the model's canopy closes.
+    let maxReach = 0;
+    for (let b = A.start[i]; b < A.start[i + 1]; b++) {
+      if (k < A.kf[b] || k >= A.kp[b] || k >= KD[b]) continue;
+      maxReach = Math.max(maxReach, liveLength(A, i, k, A.pos[b], A.sinA[b], A.fr[b]) * A.sinA[b]);
+    }
+    const reachScale = maxReach > 0 ? Math.max(1, A.cwMax[i][k] / 2 / maxReach) : 1;
     for (let b = A.start[i]; b < A.start[i + 1]; b++) {
       A.tmpL[b] = 0;
       if (k < A.kf[b] || k >= A.kp[b]) continue;
       const live = k < KD[b];
       let len, diam;
       if (live) {
-        len = liveLength(A, i, k, A.pos[b], A.sinA[b], A.fr[b]);
+        len = liveLength(A, i, k, A.pos[b], A.sinA[b], A.fr[b]) * reachScale;
         diam = branchDiam(A, b, age);
       } else {
         const ageDead = d.age_yr[KD[b]];
@@ -1024,11 +1045,14 @@ function render(k) {
         const th = d.thin[i][k] === 1;
         setMatrix(th ? thinTrunks : deadTrunks, i, x, 0, z, r, Math.max(ht, 0.05), r);
         setMatrix(th ? thinCrowns : deadCrowns, i, x, ht - lc / 2, z, cw / 2, Math.max(lc / 2, 0.1), cw / 2);
+        if (!th) { const dc = DEAD_COL[t.death]; deadTrunks.setColorAt(i, dc); deadCrowns.setColorAt(i, dc); }
       }
     }
   }
   [trunks, crowns, thinTrunks, thinCrowns, deadTrunks, deadCrowns].forEach((im) => { im.instanceMatrix.needsUpdate = true; });
   crowns.instanceColor.needsUpdate = true;
+  deadTrunks.instanceColor.needsUpdate = true;
+  deadCrowns.instanceColor.needsUpdate = true;
   let nf = 0;
   const defects = defectsAt(k);
   if (el("show-defects").checked && defects) {
@@ -1397,7 +1421,7 @@ function drawViolins(k) {
   drawViolin(el("vc-dbh"), violinSets.dbh, current("dbh", 10), "Diameter (cm)", violinRange.dbh, d.psp && d.psp.dbh);
   drawViolin(el("vc-ht"), violinSets.ht, current("ht", 100), "Height (m)", violinRange.ht, d.psp && d.psp.ht);
 }
-[["c-pop1", "lg-alive"], ["c-thin", "lg-thin"], ["c-dead", "lg-dead"]].forEach(([input, dot]) => el(input).addEventListener("input", (e) => { el(dot).style.background = e.target.value; }));
+[["c-pop1", "lg-alive"], ["c-thin", "lg-thin"]].forEach(([input, dot]) => el(input).addEventListener("input", (e) => { el(dot).style.background = e.target.value; }));
 </script>
 </body>
 </html>
