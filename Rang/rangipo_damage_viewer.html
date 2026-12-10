@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<!-- #10.12.26 #9 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rangipo wind damage</title>
+<style>
+  :root { --bg:#f4f5f2; --panel:#ffffff; --ink:#1f2a1f; --muted:#5d6b5d; --line:#d9ded6; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:13px system-ui,Segoe UI,Arial,sans-serif; }
+  #view { position:absolute; inset:0 300px 0 0; }
+  #side { position:absolute; top:0; right:0; width:300px; height:100%; overflow:auto; background:var(--panel); border-left:1px solid var(--line); box-sizing:border-box; padding:12px 14px; }
+  h1 { font-size:15px; margin:0 0 2px; } .sub { color:var(--muted); margin-bottom:10px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:14px 0 6px; }
+  label { display:flex; align-items:center; gap:6px; margin:3px 0; cursor:pointer; }
+  .sw { width:12px; height:12px; border-radius:2px; flex:0 0 12px; border:1px solid rgba(0,0,0,.15); }
+  .n { margin-left:auto; color:var(--muted); font-variant-numeric:tabular-nums; }
+  select, button { font:inherit; padding:3px 6px; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; margin:4px 0; }
+  #info { background:#f7f8f5; border:1px solid var(--line); border-radius:4px; padding:8px; min-height:40px; white-space:pre-line; }
+  .ramp { height:10px; border-radius:2px; background:linear-gradient(90deg,#f6efe2,#e9a25b,#b8321e,#5a0d08); margin:4px 0 2px; }
+  .ramp-l { display:flex; justify-content:space-between; color:var(--muted); font-size:11px; }
+  .note { color:var(--muted); font-size:11px; margin-top:12px; line-height:1.35; }
+  #bars { display:flex; gap:10px; align-items:flex-end; height:90px; margin-top:6px; }
+  #bars div { flex:1; text-align:center; font-size:11px; color:var(--muted); }
+  #bars i { display:block; background:#b8321e; border-radius:2px 2px 0 0; margin:0 auto 3px; width:70%; }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="side">
+  <h1>Rangipo,<br>Post Cyclone Gabrielle 2023</h1>
+  <div class="sub">2023 damage on every stem; internal stain measured on 44 sample trees, predicted on other standing trees</div>
+
+  <h2>Show</h2>
+  <div id="classes"></div>
+  <label><input type="checkbox" id="forks" checked> Mark forked trees <span class="sw" style="background:#3a73c4"></span></label>
+  <label><input type="checkbox" id="fade"> Fade non-sample trees</label>
+  <label><input type="checkbox" id="stain" checked> Show stain</label>
+  <label><input type="checkbox" id="design" checked> Show trial design</label>
+  <div id="qkey" style="display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:11px;color:var(--muted);margin:2px 0 6px 22px"></div>
+  <label>Crown opacity <input type="range" id="op" min="0" max="1" step="0.05" value="0.9" style="flex:1"></label>
+
+  <h2>Stain (share of disc)</h2>
+  <div class="ramp"></div><div class="ramp-l"><span>0%</span><span>5%</span><span>15%</span><span>25%+</span></div>
+
+  <h2>Go to</h2>
+  <div class="row"><select id="goto"><option value="">Whole trial</option></select></div>
+  <div class="row"><button data-cam="iso">Oblique</button><button data-cam="top">Top</button></div>
+
+  <h2>Selected</h2>
+  <div id="info">Click a tree.</div>
+  <div id="bars"></div>
+
+  <div class="note">Positions, sizes and crowns are measured (2022 LiDAR and inventory). Damage classes are the 2023 assessment.
+  Fall and lean direction were not recorded, so fallen and bent parts are drawn in one direction. Bend angles are drawn at the middle of each score's range; root-topple lean is schematic. Unrecorded break heights are set at 0.51 of tree height (median of 511 recorded).
+  Stain is drawn as a smudge on the stem. Sample trees: centred on the disc with most stain. Other standing trees: centred at the modelled damage height, with the median stain of sample trees of the same bend score. Smudge length is the number of discs (1 m apart) with stain over 100 mm2, so 3 m means at least 2 m; width shows share of disc.</div>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="data/rangipo_damage.js"></script>
+<script>
+const CLASSES = [
+  { k: "s1", name: "Standing, straight (bend 1)", col: "#4f8a3c" },
+  { k: "s2", name: "Bend 2 (under 45°)", col: "#c9b13a" },
+  { k: "s3", name: "Bend 3 (45–90°)", col: "#e08a2c" },
+  { k: "s45", name: "Bend 4–5 (over 90°)", col: "#c2551c" },
+  { k: "snap", name: "Snapped", col: "#b8321e" },
+  { k: "snapu", name: "Snapped, break height estimated", col: "#6e1d14" },
+  { k: "root", name: "Root-toppled (leaning)", col: "#8a5fb5" },
+  { k: "topp", name: "Toppled (down)", col: "#4b2a78" },
+  { k: "fb", name: "Fork break", col: "#2f8f8a" },
+];
+const BEND_DEG = { 2: 22.5, 3: 67.5, 4: 112.5, 5: 157.5 };
+const RT_DEG = { 1: 15, 2: 30, 3: 45 };
+const TRUNK = new THREE.Color("#7a5a3e"), FORK = new THREE.Color("#3a73c4"), DISC_COL = new THREE.Color("#f2f2ee");
+const FALL = new THREE.Vector3(1, 0, 0.35).normalize();
+
+const trees = DATA.trees;
+trees.forEach((t) => {
+  if (t.s === "toppled") t.c = "topp";
+  else if (t.s === "snapped") t.c = t.be ? "snapu" : "snap";
+  else if (t.s === "forkbreak") t.c = "fb";
+  else if (t.s === "roottoppled") t.c = "root";
+  else t.c = t.b >= 4 ? "s45" : t.b === 3 ? "s3" : t.b === 2 ? "s2" : "s1";
+});
+const forkIdx = {};
+trees.forEach((t) => { if (t.fk) { const key = t.pid.replace(/[A-Z]$/, ""); forkIdx[key] = (forkIdx[key] || 0) + 1; t.fo = forkIdx[key] - 1; } });
+
+const view = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setClearColor(0xeef1ea);
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 5000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f7a, 0.85));
+const sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(-300, 500, 200); scene.add(sun);
+
+const xs = trees.map((t) => t.x), zs = trees.map((t) => t.z);
+const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+const ext = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(ext * 1.3, ext * 1.3), new THREE.MeshLambertMaterial({ color: 0xd8d4c2 }));
+ground.rotation.x = -Math.PI / 2; ground.position.set(cx, 0, cz); scene.add(ground);
+
+// Trial design on the ground: one box per plot, shaded by stocking x cultivation, clone code below each box.
+const QCOL = { "833 unripped": "#8fbf7f", "1282 unripped": "#7fa8d1", "1282 ripped": "#e3b97a", "833 ripped": "#c99ac9" };
+document.getElementById("qkey").innerHTML = Object.entries(QCOL).map(([k, c]) => `<span style="display:flex;gap:5px;align-items:center"><span class="sw" style="background:${c}"></span>${k.replace(" ", " sph, ")}</span>`).join("");
+const design = new THREE.Group(); scene.add(design);
+// Flat text on the ground; up = direction the top of the text faces.
+function groundText(txt, pos, up, h, col) {
+  const c = document.createElement("canvas"), g = c.getContext("2d"); g.font = "bold 80px sans-serif";
+  c.width = Math.ceil(g.measureText(txt).width) + 20; c.height = 96;
+  g.font = "bold 80px sans-serif"; g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, c.width / 2, 52);
+  const w = h * c.width / 96;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  m.rotation.order = "YXZ"; m.rotation.set(-Math.PI / 2, Math.atan2(-up.x, -up.z), 0);
+  m.position.set(pos.x, 0.06, pos.z);
+  return m;
+}
+(function buildDesign() {
+  const plots = {};
+  trees.forEach((t) => { (plots[t.pl] = plots[t.pl] || []).push(t); });
+  const angs = Object.values(plots).map((ts) => {
+    const mx = ts.reduce((a, t) => a + t.x, 0) / ts.length, mz = ts.reduce((a, t) => a + t.z, 0) / ts.length;
+    let sxx = 0, szz = 0, sxz = 0; ts.forEach((t) => { const dx = t.x - mx, dz = t.z - mz; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; });
+    const a = 0.5 * Math.atan2(2 * sxz, sxx - szz); return ((a % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2);
+  }).sort((a, b) => a - b);
+  const ang = angs[Math.floor(angs.length / 2)], ca = Math.cos(ang), sa = Math.sin(ang);
+  Object.entries(plots).forEach(([pl, ts]) => {
+    const u = ts.map((t) => t.x * ca + t.z * sa), v = ts.map((t) => -t.x * sa + t.z * ca);
+    const u0 = Math.min(...u) - 1.4, u1 = Math.max(...u) + 1.4, v0 = Math.min(...v) - 1.4, v1 = Math.max(...v) + 1.4;
+    const toXZ = (a, b) => new THREE.Vector3(a * ca - b * sa, 0.04, a * sa + b * ca);
+    const col = new THREE.Color(QCOL[`${ts[0].sph} ${ts[0].cu}`]);
+    const box = new THREE.Mesh(new THREE.PlaneGeometry(u1 - u0, v1 - v0), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthWrite: false }));
+    box.rotation.set(-Math.PI / 2, 0, -ang); box.position.copy(toXZ((u0 + u1) / 2, (v0 + v1) / 2)); design.add(box);
+    const edge = [toXZ(u0, v0), toXZ(u1, v0), toXZ(u1, v1), toXZ(u0, v1)];
+    design.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(edge), new THREE.LineBasicMaterial({ color: col.clone().multiplyScalar(0.6) })));
+    const mids = [[(u0 + u1) / 2, v0, 0, 1], [(u0 + u1) / 2, v1, 0, -1], [u0, (v0 + v1) / 2, 1, 0], [u1, (v0 + v1) / 2, -1, 0]]
+      .map(([a, b2, na, nb]) => ({ p: toXZ(a, b2), n: toXZ(na, nb).setY(0), len: na ? v1 - v0 : u1 - u0 }));
+    const e = mids.reduce((m, k) => (k.p.z > m.p.z ? k : m));
+    design.add(groundText(ts[0].clone, e.p.clone().addScaledVector(e.n, -1.7), e.n, 2.6, "#222"));
+  });
+  const quarters = {};
+  trees.forEach((t) => { const k = `${t.sph} ${t.cu}`; (quarters[k] = quarters[k] || []).push(t); });
+  Object.entries(quarters).forEach(([k, ts]) => {
+    const mx = ts.reduce((a, t) => a + t.x, 0) / ts.length, top = Math.min(...ts.map((t) => t.z));
+    design.add(groundText(k.replace(" ", " sph, "), new THREE.Vector3(mx, 0, top - 22), new THREE.Vector3(0, 0, -1), 9, "#333"));
+  });
+})();
+
+const trunkGeo = new THREE.CylinderGeometry(0.2, 1, 1, 8, 1); trunkGeo.translate(0, 0.5, 0);
+// Radiata-like crown: whorled tiers under a rounded conical envelope, jittered so stems differ less uniformly.
+function makeCrownGeo() {
+  const env = (y) => Math.pow(Math.max(1 - y, 0), 0.55) * Math.min(1, 0.55 + y * 2.2), pts = [new THREE.Vector2(0.001, 0)], tiers = 4;
+  for (let k = 0; k < tiers; k++) {
+    const y0 = k / tiers, y1 = (k + 1) / tiers;
+    pts.push(new THREE.Vector2(env(y0 + 0.04), y0 + 0.04), new THREE.Vector2(env(y0 + 0.12) * 0.97, y0 + 0.12), new THREE.Vector2(env(y1) * 0.8, y1 - 0.02));
+  }
+  pts.push(new THREE.Vector2(0.001, 1));
+  const g = new THREE.LatheGeometry(pts, 18), pos = g.attributes.position;
+  for (let v = 0; v < pos.count; v++) {
+    const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v), a = Math.atan2(z, x);
+    const j = 1 + 0.22 * Math.sin(a * 4 + y * 13) * Math.cos(a * 7 - y * 5) + 0.12 * Math.sin(a * 11 + y * 29);
+    pos.setXYZ(v, x * j, y * (1 + 0.04 * Math.sin(a * 5)), z * j);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function needleTex() {
+  const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d");
+  x.fillStyle = "#c8c8c8"; x.fillRect(0, 0, 128, 128);
+  for (let n = 0; n < 900; n++) {
+    const v = 150 + Math.floor(Math.random() * 105); x.strokeStyle = `rgb(${v},${v},${v})`; x.lineWidth = 1.2;
+    const px = Math.random() * 128, py = Math.random() * 128, a = -Math.PI / 2 + (Math.random() - 0.5) * 1.4, l = 3 + Math.random() * 6;
+    x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3);
+  return t;
+}
+const crownGeo = makeCrownGeo();
+const bandGeo = new THREE.SphereGeometry(0.5, 14, 10); bandGeo.translate(0, 0.5, 0);
+const matT = new THREE.MeshLambertMaterial({ vertexColors: false });
+const matC = new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.92, map: needleTex() });
+const matB = new THREE.MeshLambertMaterial();
+
+const segs = { trunk: [], crown: [], band: [] };
+const UP = new THREE.Vector3(0, 1, 0);
+function seg(list, p, dir, len, r, col, ti) { list.push({ p: p.clone(), dir: dir.clone().normalize(), len, r, col, ti }); }
+function tilt(deg) { const a = deg * Math.PI / 180; return new THREE.Vector3(FALL.x * Math.sin(a), Math.cos(a), FALL.z * Math.sin(a)); }
+function stainCol(f) {
+  const stops = [[0, "#f6efe2"], [0.05, "#e9a25b"], [0.15, "#b8321e"], [0.25, "#5a0d08"]];
+  const v = Math.min(f, 0.25); let i = 0; while (i < stops.length - 2 && v > stops[i + 1][0]) i++;
+  const a = new THREE.Color(stops[i][1]), b = new THREE.Color(stops[i + 1][1]);
+  return a.lerp(b, (v - stops[i][0]) / (stops[i + 1][0] - stops[i][0]));
+}
+
+function buildTree(t, i) {
+  const base = new THREE.Vector3(t.x + (t.fo ? 0.35 * t.fo : 0), 0, t.z);
+  const r = (t.d / 2) * 1.15, cw = (t.cw || t.d * 18) / 2, cb = Math.min(t.cb, t.h - 0.5);
+  const col = new THREE.Color(CLASSES.find((c) => c.k === t.c).col);
+  const ccol = t.fk && showForks ? FORK : col;
+  if (t.c === "topp") {
+    const p = base.clone().setY(r);
+    seg(segs.trunk, p, FALL, t.h, r, TRUNK, i);
+    seg(segs.crown, p.clone().addScaledVector(FALL, cb), FALL, t.h - cb, cw, ccol, i);
+    return;
+  }
+  if (t.c === "snap" || t.c === "snapu") {
+    seg(segs.trunk, base, UP, t.bh, r, TRUNK, i);
+    const lay = base.clone().addScaledVector(FALL, 0.6).setY(r * 0.7), rest = t.h - t.bh;
+    seg(segs.trunk, lay, FALL, rest, r * 0.7, TRUNK, i);
+    const cl = Math.min(rest, t.h - cb);
+    seg(segs.crown, lay.clone().addScaledVector(FALL, rest - cl), FALL, cl, cw, ccol, i);
+    return;
+  }
+  if (t.c === "root") {
+    const dir = tilt(RT_DEG[t.rt || 1]);
+    seg(segs.trunk, base, dir, t.h, r, TRUNK, i);
+    seg(segs.crown, base.clone().addScaledVector(dir, cb), dir, t.h - cb, cw, ccol, i);
+    return;
+  }
+  const bendDeg = BEND_DEG[t.b] || 0;
+  const top = bendDeg ? 2.5 : 0, straight = t.h - top;
+  seg(segs.trunk, base, UP, straight, r, TRUNK, i);
+  const bend = base.clone().addScaledVector(UP, straight);
+  seg(segs.crown, base.clone().setY(cb), UP, Math.max(straight - cb, 0.3), cw, ccol, i);
+  if (top) {
+    const dir = tilt(bendDeg);
+    seg(segs.trunk, bend, dir, top, r * 0.35, TRUNK, i);
+    seg(segs.crown, bend, dir, top, cw * 0.55, ccol, i);
+  }
+  const sm = t.disc ? t.disc.pk : t.sp;
+  if (showStain && sm && sm[2] > 0) {
+    const len = sm[2];
+    seg(segs.band, base.clone().setY(Math.max(sm[0] - len / 2, 0.1)), UP, len, r * (1.6 + 6 * Math.min(sm[1], 0.25)), stainCol(sm[1]), i);
+  }
+}
+
+let meshes = [], showForks = true, fadeOther = false, showStain = true;
+const visible = Object.fromEntries(CLASSES.map((c) => [c.k, true]));
+const _spin = new THREE.Quaternion(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+function toMesh(list, geo, mat) {
+  const im = new THREE.InstancedMesh(geo, mat, Math.max(list.length, 1));
+  list.forEach((s, k) => {
+    _q.setFromUnitVectors(UP, s.dir).multiply(_spin.setFromAxisAngle(UP, (s.ti * 2.399) % 6.283)); _s.set(s.r, s.len, s.r);
+    im.setMatrixAt(k, _m.compose(s.p, _q, _s));
+    const c = s.col.clone();
+    if (fadeOther && !trees[s.ti].disc) c.lerp(new THREE.Color(0xeef1ea), 0.85);
+    im.setColorAt(k, c);
+  });
+  im.count = list.length; im.userData.list = list; im.frustumCulled = false;
+  return im;
+}
+function rebuild() {
+  meshes.forEach((m) => scene.remove(m));
+  segs.trunk = []; segs.crown = []; segs.band = [];
+  trees.forEach((t, i) => { if (visible[t.c]) buildTree(t, i); });
+  meshes = [toMesh(segs.trunk, trunkGeo, matT), toMesh(segs.crown, crownGeo, matC), toMesh(segs.band, bandGeo, matB)];
+  meshes.forEach((m) => scene.add(m));
+}
+
+const box = document.getElementById("classes");
+CLASSES.forEach((c) => {
+  const l = document.createElement("label");
+  l.innerHTML = `<input type="checkbox" checked><span class="sw" style="background:${c.col}"></span>${c.name}`;
+  l.querySelector("input").addEventListener("change", (e) => { visible[c.k] = e.target.checked; rebuild(); });
+  box.appendChild(l);
+});
+document.getElementById("forks").addEventListener("change", (e) => { showForks = e.target.checked; rebuild(); });
+const op = document.getElementById("op");
+function setOp(v) { op.value = v; matC.opacity = +v; matC.depthWrite = +v > 0.5; matC.needsUpdate = true; }
+op.addEventListener("input", (e) => setOp(e.target.value));
+document.getElementById("fade").addEventListener("change", (e) => { fadeOther = e.target.checked; rebuild(); });
+document.getElementById("stain").addEventListener("change", (e) => { showStain = e.target.checked; rebuild(); });
+document.getElementById("design").addEventListener("change", (e) => { design.visible = e.target.checked; });
+
+const sel = document.getElementById("goto");
+trees.map((t, i) => [t, i]).filter(([t]) => t.disc).sort((a, b) => a[0].disc.id.localeCompare(b[0].disc.id, undefined, { numeric: true }))
+  .forEach(([t, i]) => { const o = document.createElement("option"); o.value = i; o.textContent = `Sample ${t.disc.id} (plot ${t.pid})`; sel.appendChild(o); });
+sel.addEventListener("change", () => {
+  if (sel.value === "") return setCam("iso");
+  const t = trees[+sel.value]; show(+sel.value); setOp(0.15);
+  controls.target.set(t.x, t.disc.zc, t.z); camera.position.set(t.x + 9, t.disc.zc + 4, t.z + 12); controls.update();
+});
+
+function setCam(kind) {
+  controls.target.set(cx, 0, cz);
+  if (kind === "top") camera.position.set(cx, ext * 1.25, cz + 0.01);
+  else camera.position.set(cx + ext * 0.35, ext * 0.55, cz + ext * 0.75);
+  controls.update();
+}
+document.querySelectorAll("[data-cam]").forEach((b) => b.addEventListener("click", () => setCam(b.dataset.cam)));
+
+const info = document.getElementById("info"), bars = document.getElementById("bars");
+function show(i) {
+  const t = trees[i], c = CLASSES.find((k) => k.k === t.c);
+  let s = `Plot/tree ${t.pid}  ${t.clone}  ${t.sph} sph\n${c.name}\nHeight ${t.h} m, DBH ${(t.d * 100).toFixed(1)} cm`;
+  if (t.bh) s += `\nBreak height ${t.bh} m${t.be ? " (estimated, 0.51 x height)" : ""}`;
+  if (t.fk) s += `\nForked tree (stem ${t.fork})`;
+  bars.innerHTML = "";
+  if (t.disc) {
+    s += `\nSample tree ${t.disc.id}; discs at ${(t.disc.zc - 1).toFixed(1)}, ${t.disc.zc.toFixed(1)}, ${(t.disc.zc + 1).toFixed(1)} m; stain length about ${t.disc.pk[2]} m`;
+    ["Bottom", "Centre", "Top"].forEach((nm, j) => {
+      const f = t.disc.f[j], d = document.createElement("div");
+      d.innerHTML = f === null ? `${nm}<br>none` : `<i style="height:${Math.max(2, Math.min(f, 0.3) / 0.3 * 70)}px;background:#${stainCol(f).getHexString()}"></i>${(f * 100).toFixed(1)}%<br>${nm}`;
+      bars.appendChild(d);
+    });
+  }
+  else if (t.sp) s += `\nPredicted stain ${(t.sp[1] * 100).toFixed(1)}% of disc, centred ${t.sp[0].toFixed(1)} m, length about ${t.sp[2]} m`;
+  info.textContent = s;
+}
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+renderer.domElement.addEventListener("click", (e) => {
+  const rc = renderer.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(meshes)[0];
+  if (hit) show(hit.object.userData.list[hit.instanceId].ti);
+});
+
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+window.addEventListener("resize", resize);
+resize(); rebuild(); setCam("iso");
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+</script>
+</body>
+</html>
