@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- #10.12.26 #9 -->
+<!-- #11.12.26 #13 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -17,19 +17,23 @@
   select, button { font:inherit; padding:3px 6px; }
   .row { display:flex; gap:6px; flex-wrap:wrap; margin:4px 0; }
   #info { background:#f7f8f5; border:1px solid var(--line); border-radius:4px; padding:8px; min-height:40px; white-space:pre-line; }
-  .ramp { height:10px; border-radius:2px; background:linear-gradient(90deg,#f6efe2,#e9a25b,#b8321e,#5a0d08); margin:4px 0 2px; }
+  .ramp { height:10px; border-radius:2px; background:linear-gradient(90deg,#d06a24,#b8321e,#5a0d08); margin:4px 0 2px; }
   .ramp-l { display:flex; justify-content:space-between; color:var(--muted); font-size:11px; }
   .note { color:var(--muted); font-size:11px; margin-top:12px; line-height:1.35; }
   #bars { display:flex; gap:10px; align-items:flex-end; height:90px; margin-top:6px; }
   #bars div { flex:1; text-align:center; font-size:11px; color:var(--muted); }
+  #year { position:absolute; right:312px; bottom:12px; display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:6px; padding:6px 10px; font-size:15px; }
+  #year button { font-size:16px; padding:2px 10px; }
+  #year b { min-width:118px; text-align:center; font-variant-numeric:tabular-nums; }
   #bars i { display:block; background:#b8321e; border-radius:2px 2px 0 0; margin:0 auto 3px; width:70%; }
 </style>
 </head>
 <body>
 <div id="view"></div>
+<div id="year"><button id="yprev" title="Previous year">&#9664;</button><b id="ylab"></b><button id="ynext" title="Next year">&#9654;</button></div>
 <div id="side">
   <h1>Rangipo,<br>Post Cyclone Gabrielle 2023</h1>
-  <div class="sub">2023 damage on every stem; internal stain measured on 44 sample trees, predicted on other standing trees</div>
+  <div class="sub">Every stem, 2017 to 2024; internal stain measured on 44 sample trees, predicted on other standing trees</div>
 
   <h2>Show</h2>
   <div id="classes"></div>
@@ -41,7 +45,7 @@
   <label>Crown opacity <input type="range" id="op" min="0" max="1" step="0.05" value="0.9" style="flex:1"></label>
 
   <h2>Stain (share of disc)</h2>
-  <div class="ramp"></div><div class="ramp-l"><span>0%</span><span>5%</span><span>15%</span><span>25%+</span></div>
+  <div class="ramp"></div><div class="ramp-l"><span>&gt;0%</span><span>15%</span><span>25%+</span></div>
 
   <h2>Go to</h2>
   <div class="row"><select id="goto"><option value="">Whole trial</option></select></div>
@@ -51,8 +55,8 @@
   <div id="info">Click a tree.</div>
   <div id="bars"></div>
 
-  <div class="note">Positions, sizes and crowns are measured (2022 LiDAR and inventory). Damage classes are the 2023 assessment.
-  Fall and lean direction were not recorded, so fallen and bent parts are drawn in one direction. Bend angles are drawn at the middle of each score's range; root-topple lean is schematic. Unrecorded break heights are set at 0.51 of tree height (median of 511 recorded).
+  <div class="note">Positions, heights, DBH and crown base are the yearly PSP measurements (2017 to 2024); crown width is the 2022 LiDAR crown scaled by height. 2023 classes are the post-cyclone assessment. Other years use PSP codes: TP or wind set = toppled, TO = snapped, LN = leaning, WB = bent; 2024 bends use the 2024 subcodes. Dead and unmeasured trees are not drawn. Stain is shown from 2023.
+  Fall and lean direction were not recorded, so fallen and bent parts are drawn in one direction. Bend angles are drawn at the middle of each score's range; root-topple lean is schematic. Unrecorded break heights are set at 0.51 of tree height (median of 511 recorded). Forks are drawn splitting at 3.6 m, the median recorded fork-break height.
   Stain is drawn as a smudge on the stem. Sample trees: centred on the disc with most stain. Other standing trees: centred at the modelled damage height, with the median stain of sample trees of the same bend score. Smudge length is the number of discs (1 m apart) with stain over 100 mm2, so 3 m means at least 2 m; width shows share of disc.</div>
 </div>
 <script src="lib/three.min.js"></script>
@@ -70,19 +74,25 @@ const CLASSES = [
   { k: "topp", name: "Toppled (down)", col: "#4b2a78" },
   { k: "fb", name: "Fork break", col: "#2f8f8a" },
 ];
+const FORK_H = 3.6;
 const BEND_DEG = { 2: 22.5, 3: 67.5, 4: 112.5, 5: 157.5 };
 const RT_DEG = { 1: 15, 2: 30, 3: 45 };
 const TRUNK = new THREE.Color("#7a5a3e"), FORK = new THREE.Color("#3a73c4"), DISC_COL = new THREE.Color("#f2f2ee");
 const FALL = new THREE.Vector3(1, 0, 0.35).normalize();
 
 const trees = DATA.trees;
-trees.forEach((t) => {
-  if (t.s === "toppled") t.c = "topp";
-  else if (t.s === "snapped") t.c = t.be ? "snapu" : "snap";
-  else if (t.s === "forkbreak") t.c = "fb";
-  else if (t.s === "roottoppled") t.c = "root";
-  else t.c = t.b >= 4 ? "s45" : t.b === 3 ? "s3" : t.b === 2 ? "s2" : "s1";
-});
+const YEARS = DATA.years, AGES = DATA.ages, CLS = DATA.classes;
+let yi = YEARS.indexOf(2023);
+const SHORT = { "": "absent", s1: "straight", s2: "bend <45", s3: "bend 45-90", s45: "bend >90", snap: "snapped", snapu: "snapped", root: "leaning", topp: "toppled", fb: "fork break" };
+const STANDING = { s1: 1, s2: 1, s3: 1, s45: 1, fb: 1 };
+function applyYear() {
+  trees.forEach((t) => {
+    const y = t.Y[yi];
+    if (!y) { t.c = ""; return; }
+    [t.c, t.h, t.d, t.cb, t.cw, t.bh, t.be, t.ba, t.rt] = [CLS[y[0]], ...y.slice(1)];
+  });
+}
+applyYear();
 const forkIdx = {};
 trees.forEach((t) => { if (t.fk) { const key = t.pid.replace(/[A-Z]$/, ""); forkIdx[key] = (forkIdx[key] || 0) + 1; t.fo = forkIdx[key] - 1; } });
 
@@ -189,7 +199,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 function seg(list, p, dir, len, r, col, ti) { list.push({ p: p.clone(), dir: dir.clone().normalize(), len, r, col, ti }); }
 function tilt(deg) { const a = deg * Math.PI / 180; return new THREE.Vector3(FALL.x * Math.sin(a), Math.cos(a), FALL.z * Math.sin(a)); }
 function stainCol(f) {
-  const stops = [[0, "#f6efe2"], [0.05, "#e9a25b"], [0.15, "#b8321e"], [0.25, "#5a0d08"]];
+  const stops = [[0, "#d06a24"], [0.15, "#b8321e"], [0.25, "#5a0d08"]];
   const v = Math.min(f, 0.25); let i = 0; while (i < stops.length - 2 && v > stops[i + 1][0]) i++;
   const a = new THREE.Color(stops[i][1]), b = new THREE.Color(stops[i + 1][1]);
   return a.lerp(b, (v - stops[i][0]) / (stops[i + 1][0] - stops[i][0]));
@@ -220,20 +230,32 @@ function buildTree(t, i) {
     seg(segs.crown, base.clone().addScaledVector(dir, cb), dir, t.h - cb, cw, ccol, i);
     return;
   }
-  const bendDeg = BEND_DEG[t.b] || 0;
-  const top = bendDeg ? 2.5 : 0, straight = t.h - top;
-  seg(segs.trunk, base, UP, straight, r, TRUNK, i);
-  const bend = base.clone().addScaledVector(UP, straight);
-  seg(segs.crown, base.clone().setY(cb), UP, Math.max(straight - cb, 0.3), cw, ccol, i);
+  // Forks split at FORK_H (median recorded fork-break height); each fork leans out from the shared stem.
+  let sb = base, ax = UP, below = 0, cosL = 1;
+  if (t.fk && t.h > FORK_H + 1) {
+    const lean = 12 * Math.PI / 180, az = t.pl * 0.7 + [0, Math.PI, Math.PI / 2, 1.5 * Math.PI][(t.fo || 0) % 4];
+    ax = new THREE.Vector3(Math.sin(lean) * Math.cos(az), Math.cos(lean), Math.sin(lean) * Math.sin(az));
+    const root = new THREE.Vector3(t.x, 0, t.z);
+    if (!t.fo) seg(segs.trunk, root, UP, FORK_H, r * 1.4, TRUNK, i);
+    sb = root.setY(FORK_H); below = FORK_H; cosL = Math.cos(lean);
+  }
+  const at = (z) => (z <= below ? new THREE.Vector3(sb.x, z, sb.z) : sb.clone().addScaledVector(ax, (z - below) / cosL));
+  const bendDeg = t.ba || 0;
+  const top = bendDeg ? 2.5 : 0, straight = (t.h - below) / cosL - top;
+  seg(segs.trunk, sb, ax, straight, r, TRUNK, i);
+  const bend = sb.clone().addScaledVector(ax, straight);
+  const cs = Math.max(cb - below, 0) / cosL;
+  seg(segs.crown, sb.clone().addScaledVector(ax, cs), ax, Math.max(straight - cs, 0.3), cw, ccol, i);
   if (top) {
     const dir = tilt(bendDeg);
     seg(segs.trunk, bend, dir, top, r * 0.35, TRUNK, i);
     seg(segs.crown, bend, dir, top, cw * 0.55, ccol, i);
   }
-  const sm = t.disc ? t.disc.pk : t.sp;
-  if (showStain && sm && sm[2] > 0) {
-    const len = sm[2];
-    seg(segs.band, base.clone().setY(Math.max(sm[0] - len / 2, 0.1)), UP, len, r * (1.6 + 6 * Math.min(sm[1], 0.25)), stainCol(sm[1]), i);
+  const sm = YEARS[yi] < 2023 ? null : t.disc ? t.disc.pk : STANDING[t.c] ? t.sp : null;
+  if (showStain && sm && sm[1] > 0) {
+    const len = Math.max(sm[2], 0.6);
+    const z0 = Math.max(sm[0] - len / 2, 0.1), d0 = z0 < below ? UP : ax;
+    seg(segs.band, at(z0), d0, len, r * (1.6 + 6 * Math.min(sm[1], 0.25)), stainCol(sm[1]), i);
   }
 }
 
@@ -249,6 +271,7 @@ function toMesh(list, geo, mat) {
     if (fadeOther && !trees[s.ti].disc) c.lerp(new THREE.Color(0xeef1ea), 0.85);
     im.setColorAt(k, c);
   });
+  if (!list.length) im.setColorAt(0, TRUNK);  // an InstancedMesh without instanceColor recompiles the shared material without it, turning later meshes white
   im.count = list.length; im.userData.list = list; im.frustumCulled = false;
   return im;
 }
@@ -280,7 +303,7 @@ trees.map((t, i) => [t, i]).filter(([t]) => t.disc).sort((a, b) => a[0].disc.id.
   .forEach(([t, i]) => { const o = document.createElement("option"); o.value = i; o.textContent = `Sample ${t.disc.id} (plot ${t.pid})`; sel.appendChild(o); });
 sel.addEventListener("change", () => {
   if (sel.value === "") return setCam("iso");
-  const t = trees[+sel.value]; show(+sel.value); setOp(0.15);
+  const t = trees[+sel.value]; selTree = +sel.value; show(selTree); setOp(0.15);
   controls.target.set(t.x, t.disc.zc, t.z); camera.position.set(t.x + 9, t.disc.zc + 4, t.z + 12); controls.update();
 });
 
@@ -293,9 +316,20 @@ function setCam(kind) {
 document.querySelectorAll("[data-cam]").forEach((b) => b.addEventListener("click", () => setCam(b.dataset.cam)));
 
 const info = document.getElementById("info"), bars = document.getElementById("bars");
+let selTree = null;
+function setYearIdx(j) {
+  yi = Math.max(0, Math.min(YEARS.length - 1, j));
+  document.getElementById("ylab").textContent = `${YEARS[yi]}  (age ${AGES[yi]})`;
+  document.getElementById("yprev").disabled = yi === 0; document.getElementById("ynext").disabled = yi === YEARS.length - 1;
+  applyYear(); rebuild();
+  if (selTree !== null) show(selTree);
+}
+document.getElementById("yprev").addEventListener("click", () => setYearIdx(yi - 1));
+document.getElementById("ynext").addEventListener("click", () => setYearIdx(yi + 1));
+window.addEventListener("keydown", (e) => { if (e.target.tagName === "SELECT") return; if (e.key === "ArrowLeft") setYearIdx(yi - 1); if (e.key === "ArrowRight") setYearIdx(yi + 1); });
 function show(i) {
-  const t = trees[i], c = CLASSES.find((k) => k.k === t.c);
-  let s = `Plot/tree ${t.pid}  ${t.clone}  ${t.sph} sph\n${c.name}\nHeight ${t.h} m, DBH ${(t.d * 100).toFixed(1)} cm`;
+  const t = trees[i], c = CLASSES.find((k) => k.k === t.c) || { name: "Absent (dead or not measured)" };
+  let s = `Plot/tree ${t.pid}  ${t.clone}  ${t.sph} sph\n${YEARS[yi]}: ${c.name}\nHeight ${t.h} m, DBH ${(t.d * 100).toFixed(1)} cm`;
   if (t.bh) s += `\nBreak height ${t.bh} m${t.be ? " (estimated, 0.51 x height)" : ""}`;
   if (t.fk) s += `\nForked tree (stem ${t.fork})`;
   bars.innerHTML = "";
@@ -308,6 +342,7 @@ function show(i) {
     });
   }
   else if (t.sp) s += `\nPredicted stain ${(t.sp[1] * 100).toFixed(1)}% of disc, centred ${t.sp[0].toFixed(1)} m, length about ${t.sp[2]} m`;
+  s += "\n\nHistory\n" + YEARS.map((y, j) => `${y}  ${SHORT[t.Y[j] ? CLS[t.Y[j][0]] : ""]}${t.Y[j] ? `, ${t.Y[j][1]} m` : ""}`).join("\n");
   info.textContent = s;
 }
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
@@ -316,12 +351,12 @@ renderer.domElement.addEventListener("click", (e) => {
   mouse.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
   ray.setFromCamera(mouse, camera);
   const hit = ray.intersectObjects(meshes)[0];
-  if (hit) show(hit.object.userData.list[hit.instanceId].ti);
+  if (hit) { selTree = hit.object.userData.list[hit.instanceId].ti; show(selTree); }
 });
 
 function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 window.addEventListener("resize", resize);
-resize(); rebuild(); setCam("iso");
+resize(); setYearIdx(yi); setCam("iso");
 (function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
 </script>
 </body>
