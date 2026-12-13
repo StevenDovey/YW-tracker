@@ -471,6 +471,20 @@ function branchCurve(A, b, tx, tz, len, bAge, straight) {
     cvL[0] = chord; cvS[1] = chord;
   }
 }
+// A live branch's curve (cvO, cvD, cvL, cvS) is worked out once a render and kept here for its side shoots and needles.
+const CURVE_LEN = 25;
+function saveCurve(A, b) {
+  const c = A.curve, o = b * CURVE_LEN;
+  for (let j = 0; j < 9; j++) { c[o + j] = cvO[j]; c[o + 9 + j] = cvD[j]; }
+  for (let j = 0; j < 3; j++) c[o + 18 + j] = cvL[j];
+  for (let j = 0; j < 4; j++) c[o + 21 + j] = cvS[j];
+}
+function loadCurve(A, b) {
+  const c = A.curve, o = b * CURVE_LEN;
+  for (let j = 0; j < 9; j++) { cvO[j] = c[o + j]; cvD[j] = c[o + 9 + j]; }
+  for (let j = 0; j < 3; j++) cvL[j] = c[o + 18 + j];
+  for (let j = 0; j < 4; j++) cvS[j] = c[o + 21 + j];
+}
 const _sd = new Float32Array(3);
 // Direction of a side shoot: the parent direction tilted SIDE_ANGLE, at angle roll around the parent.
 function sideDir(dx, dy, dz, roll, out) {
@@ -502,6 +516,16 @@ const DEFECT_COL = { fork: new THREE.Color(0xd32f2f), broken_top: new THREE.Colo
 let maxHt = 1;
 let month = 0;
 let rendered = -1;
+// The scene is drawn only when something on screen changed: the camera, a control, the month or the window.
+let needsDraw = true;
+const redraw = () => { needsDraw = true; };
+// While the month slider is dragged, trunks, crowns and stats follow at once; branches, roots and violins wait until it pauses this long (ms).
+const SCRUB_PAUSE_MS = 80;
+let scrubUntil = 0, detailPending = false;
+// Branch detail levels go by distance from the camera, so they are worked out again only after the camera moves this far (m, squared).
+const LOD_MOVE_M2 = 9;
+const lodCam = new THREE.Vector3(Infinity, Infinity, Infinity);
+let lodCheck = false;
 let playing = false;
 let acc = 0;
 let extent = 100;
@@ -836,7 +860,9 @@ function updateBranches(k) {
   // Detail level of each tree: nearest the camera first, up to the level chosen, while the stand total fits HD_BUDGET
   const nT = d.trees.length, top = parseInt(el("hd-detail").value, 10);
   if (!A.lvl) { A.lvl = new Uint8Array(nT); A.dist = new Float32Array(nT); A.near = new Uint32Array(nT); A.nLive = new Int32Array(nT); }
+  lodCam.copy(camera.position);
   world.worldToLocal(_cam.copy(camera.position));
+  if (!A.tmpLL) { A.tmpLL = new Float32Array(A.count); A.curve = new Float32Array(A.count * CURVE_LEN); }
   // Shapes a tree needs: 2 a live branch drawn straight, 4 more drawn curved, about 8 more for each year of branch life with side shoots, and about 2 x years squared more with third-order shoots.
   if (!A.cost2) { A.cost2 = new Float32Array(nT); A.cost3 = new Float32Array(nT); }
   let nAlive = 0, spare = HD_BUDGET;
@@ -868,7 +894,8 @@ function updateBranches(k) {
     let maxReach = 0;
     for (let b = A.start[i]; b < A.start[i + 1]; b++) {
       if (k < A.kf[b] || k >= A.kp[b] || k >= KD[b]) continue;
-      maxReach = Math.max(maxReach, liveLength(A, i, k, A.pos[b], A.sinA[b], A.fr[b]) * A.sinA[b]);
+      A.tmpLL[b] = liveLength(A, i, k, A.pos[b], A.sinA[b], A.fr[b]);
+      maxReach = Math.max(maxReach, A.tmpLL[b] * A.sinA[b]);
     }
     const reachScale = maxReach > 0 ? Math.max(1, A.cwMax[i][k] / 2 / maxReach) : 1;
     for (let b = A.start[i]; b < A.start[i + 1]; b++) {
@@ -878,7 +905,7 @@ function updateBranches(k) {
       let len, diam;
       if (live) {
         const full = Math.min(Math.floor((k - A.kf[b]) / 12), A.yearStart[b + 1] - A.yearStart[b]);
-        len = Math.max(full > 0 ? A.yearLen[A.yearStart[b] + full - 1] : 0, liveLength(A, i, k, A.pos[b], A.sinA[b], A.fr[b])) * reachScale;
+        len = Math.max(full > 0 ? A.yearLen[A.yearStart[b] + full - 1] : 0, A.tmpLL[b]) * reachScale;
         diam = branchDiam(A, b, age);
       } else {
         const ageDead = d.age_yr[KD[b]];
@@ -887,9 +914,10 @@ function updateBranches(k) {
       }
       if (live) { A.tmpL[b] = len; A.tmpD[b] = diam; }
       if (len < 0.005) continue;
+      // Wood: two tapered pieces and a tip, along the branch curve. A live branch's curve is kept for its side shoots and needles below.
+      branchCurve(A, b, tx, tz, len, live ? Math.max(age - d.age_yr[A.kf[b]], 0.1) : d.age_yr[KD[b]] - d.age_yr[A.kf[b]], level === 0);
+      if (live) saveCurve(A, b);
       if (nb >= woodCap) continue;
-      // Wood: two tapered pieces and a tip, along the branch curve
-      branchCurve(A, b, tx, tz, len, (live ? age : d.age_yr[KD[b]]) - d.age_yr[A.kf[b]], level === 0);
       let r = Math.max(diam / 2000 * thick, 0.001);
       const cr = live ? 1 : 0.72, cg = live ? 1 : 0.68, cb = live ? 1 : 0.62;
       for (let g = 0; g < nSeg; g++) {
@@ -915,8 +943,7 @@ function updateBranches(k) {
       for (let b = A.start[i]; b < A.start[i + 1] && bl < BL_MAX; b++) {
         const len = A.tmpL[b];
         if (len < 0.02) continue;
-        const bAge = Math.max(age - d.age_yr[A.kf[b]], 0.1);
-        branchCurve(A, b, tx, tz, len, bAge, false);
+        loadCurve(A, b);
         for (let g = 0; g < 3; g++) hbAddShoot(cvO[g * 3], cvO[g * 3 + 1], cvO[g * 3 + 2], cvD[g * 3], cvD[g * 3 + 1], cvD[g * 3 + 2], cvL[g], rTube[1], bl);
         const full = fillYears(A, b, k, len, reachScale), nY = full + 1;
         s2First[bl] = nS2;
@@ -960,7 +987,7 @@ function updateBranches(k) {
       if (len < 0.02) continue;
       // Shoots of this branch: its three pieces, then its side shoots. axF is the outer share of each shoot that carries needles.
       const bAge = Math.max(age - d.age_yr[A.kf[b]], 0.1);
-      branchCurve(A, b, tx, tz, len, bAge, level === 0);
+      loadCurve(A, b);
       const depth = Math.max(A.htMax[i][k] - A.pos[b], 0) * 100;
       needleZone(1, bAge, depth);
       const zone = len * _nz[0], laMain = zone * LA_PER_M[1] * _nz[1];
@@ -1270,7 +1297,7 @@ function hideBranchesAndRoots(showBranches, showRoots) {
   if (rootSegMesh && !showRoots) { flush(rootSegMesh, 0); flush(rootTipMesh, 0); fineRootLines.geometry.setDrawRange(0, 0); }
 }
 
-function render(k) {
+function render(k, light = false) {
   const d = data;
   const within = d.spacing.within_rows_m, between = d.spacing.between_rows_m;
   const thick = parseFloat(el("thick").value);
@@ -1363,13 +1390,25 @@ function render(k) {
   const mth = top.length ? top.reduce((a, t) => a + t[1], 0) / top.length : 0;
   const dq = alive ? Math.sqrt(sumD2 / alive) : 0;
   el("stats").innerHTML = "<div class=\"rows\"><span>Alive</span><span>" + alive + "</span><span>Dead</span><span>" + dead + "</span><span>Thinned</span><span>" + thinned + "</span><span>MTH</span><span>" + mth.toFixed(1) + "</span><span>BA</span><span>" + sumBA.toFixed(1) + "</span><span>Dq</span><span>" + dq.toFixed(1) + "</span></div>";
-  drawViolins(k);
   drawStocking(k);
   drawLogs(k);
+  rendered = k;
+  redraw();
+  // While the slider is dragged the slow parts wait: the branches and roots of the last month drawn stay on screen until it pauses.
+  detailPending = light;
+  if (!light) renderDetail(k);
+}
+
+// Violins, branches and roots of month k: the slow part of a render
+function renderDetail(k) {
+  detailPending = false;
+  const showBranches = el("show-branches").checked && arch !== null;
+  const showRoots = el("show-roots").checked && rootArch !== null;
+  drawViolins(k);
   hideBranchesAndRoots(showBranches, showRoots);
   if (showBranches) updateBranches(k);
   if (showRoots) updateRoots(k);
-  rendered = k;
+  redraw();
 }
 
 function resize() {
@@ -1381,6 +1420,7 @@ function resize() {
   const bottom = el("transport").getBoundingClientRect().top;
   camera.setViewOffset(w, h, w > 900 ? w / 2 - (left + right) / 2 : 0, h / 2 - bottom / 2, w, h);
   camera.updateProjectionMatrix();
+  redraw();
 }
 window.addEventListener("resize", resize);
 resize();
@@ -1401,12 +1441,24 @@ function animate(now) {
         el("play").textContent = "Play";
       }
     }
-    if (month !== rendered) render(month);
+    if (month !== rendered) render(month, now < scrubUntil);
+    else if (detailPending && now >= scrubUntil) renderDetail(month);
   }
-  controls.update();
-  renderer.render(scene, camera);
+  // update() is true while the camera is still moving (damping after a drag counts).
+  const moving = controls.update();
+  if (lodCheck && !moving) {
+    lodCheck = false;
+    if (data && rendered === month && !detailPending && arch && el("show-branches").checked && camera.position.distanceToSquared(lodCam) > LOD_MOVE_M2) { updateBranches(month); redraw(); }
+  }
+  if (needsDraw) {
+    needsDraw = false;
+    renderer.render(scene, camera);
+  }
 }
 requestAnimationFrame(animate);
+controls.addEventListener("change", redraw);
+// Any control in the panels may change what is drawn (colours, opacity, shadows, sun), so every input, change or click asks for a redraw.
+["input", "change", "click"].forEach((type) => document.addEventListener(type, redraw, true));
 
 el("hour").addEventListener("input", () => { if (data) updateSun(); });
 function stepSunMonth(delta) {
@@ -1422,7 +1474,8 @@ el("play").addEventListener("click", () => {
   playing = !playing;
   el("play").textContent = playing ? "Pause" : "Play";
 });
-el("month").addEventListener("input", (e) => { month = parseInt(e.target.value, 10); });
+el("month").addEventListener("input", (e) => { month = parseInt(e.target.value, 10); scrubUntil = performance.now() + SCRUB_PAUSE_MS; });
+el("month").addEventListener("change", () => { scrubUntil = 0; });
 ["thick", "bthick", "ghost", "colour", "mortality", "hd-detail", "hd-ratio", "hd-angle", "hd-overlap"].forEach((id) => el(id).addEventListener("input", () => { rendered = -1; }));
 el("show-branches").addEventListener("change", () => { rendered = -1; });
 el("show-crown").addEventListener("change", () => { rendered = -1; });
@@ -1438,7 +1491,7 @@ el("show-roots").addEventListener("change", (e) => {
   rendered = -1;
 });
 el("thick").addEventListener("input", (e) => { el("thick-label").textContent = "x" + e.target.value; });
-controls.addEventListener("end", () => { rendered = -1; });
+controls.addEventListener("end", () => { lodCheck = true; });
 el("hd-ratio").addEventListener("input", (e) => { el("hd-ratio-label").textContent = "x" + e.target.value; });
 el("hd-overlap").addEventListener("input", (e) => { el("hd-overlap-label").textContent = e.target.value + "%"; });
 el("hd-angle").addEventListener("input", (e) => { el("hd-angle-label").textContent = e.target.value + "\u00b0"; });
@@ -1451,17 +1504,44 @@ el("cam-side").addEventListener("click", () => { if (data) setCamera("side"); })
 async function unpackDataset(name) {
   const packed = window.CABALA_DATA[name];
   if (typeof packed !== "string") return;
-  const bytes = Uint8Array.from(atob(packed), (c) => c.charCodeAt(0));
+  let bytes;
+  if (Uint8Array.fromBase64) bytes = Uint8Array.fromBase64(packed);
+  else {
+    const bin = atob(packed);
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  }
   const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).text();
   window.CABALA_DATA[name] = JSON.parse(text);
 }
 
-function openDataset(name) {
+// Over http the same zlib bytes come as data/<name>.bin, with no base64: smaller, and decompressed as they arrive.
+// Opened from disk (file://) the browser will not fetch files, so the viewer loads data/<name>.js instead, as it does when a .bin is missing.
+async function fetchDataset(name) {
+  if (location.protocol === "file:") return false;
+  try {
+    const r = await fetch("data/" + name + ".bin");
+    if (!r.ok) return false;
+    const text = await new Response(r.body.pipeThrough(new DecompressionStream("deflate"))).text();
+    window.CABALA_DATA = window.CABALA_DATA || {};
+    window.CABALA_DATA[name] = JSON.parse(text);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// The site last asked for: a slower download of an earlier choice is kept but not shown.
+let wantedDataset = null;
+async function openDataset(name) {
+  wantedDataset = name;
   const show = async () => {
     await unpackDataset(name);
-    load(window.CABALA_DATA[name]);
+    if (wantedDataset === name) load(window.CABALA_DATA[name]);
   };
   if (window.CABALA_DATA && window.CABALA_DATA[name]) { show(); return; }
+  if (await fetchDataset(name)) { if (wantedDataset === name) load(window.CABALA_DATA[name]); return; }
+  if (wantedDataset !== name) return;
   const script = document.createElement("script");
   script.src = "data/" + name + ".js";
   script.onload = show;
