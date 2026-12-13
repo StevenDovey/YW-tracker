@@ -8,44 +8,48 @@
 <title>CABALA tree viewer HD</title>
 <style>
 :root { --side: 290px; --card: rgba(166,166,166,0.94); --chart: rgba(215,215,215,0.94); --line: #c9e6d6; --text: #00424a; --muted: #1f4a4f; --teal: #00424a; --mint: #80ffb4; --pale: #d3ffe5; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #4b637c; font-family: Poppins, "Segoe UI", Arial, sans-serif; color: var(--text); font-size: 13px; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #4b637c; font-family: Poppins, "Segoe UI", Arial, sans-serif; color: var(--text); font-size: 11px; }
 #view { position: absolute; inset: 0; }
-button, select { font: inherit; padding: 4px 10px; border: 1px solid var(--teal); border-radius: 5px; background: var(--pale); color: var(--teal); cursor: pointer; }
+button, select { font: inherit; padding: 1px 6px; border: 1px solid var(--teal); border-radius: 5px; background: var(--pale); color: var(--teal); cursor: pointer; }
 button:hover { background: var(--mint); }
 input[type=checkbox] { accent-color: var(--teal); }
 input[type=range] { accent-color: var(--teal); }
-#brand { position: absolute; top: 12px; left: 12px; width: var(--side); box-sizing: border-box; background: var(--teal); border-radius: 10px; padding: 10px 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
-#brand img { display: block; height: 46px; }
+#brand { position: absolute; top: 12px; left: 12px; width: var(--side); box-sizing: border-box; background: var(--teal); border-radius: 10px; padding: 6px 12px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+#brand img { display: block; height: 34px; }
 #version { position: absolute; right: 8px; bottom: 4px; font-size: 9px; color: var(--pale); }
-#side { position: absolute; top: 86px; max-height: calc(100% - 280px); left: 12px; width: var(--side); background: var(--card); border-radius: 10px; overflow-y: auto; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+#side { position: absolute; top: 64px; max-height: calc(100% - 140px); left: 12px; width: var(--side); background: var(--card); border-radius: 10px; overflow-y: auto; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
 #site-card { display: none; position: absolute; top: 12px; left: calc(50% + (var(--side) + 24px - 324px) / 2); transform: translateX(-50%); background: var(--card); border-radius: 10px; padding: 6px 8px; text-align: center; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
-#site { font-size: 24px; font-weight: 600; line-height: 1.2; }
+#site { font-size: 18px; font-weight: 600; line-height: 1.2; }
 #site-type { display: flex; justify-content: center; gap: 4px; margin-top: 3px; }
 #site-type button { padding: 1px 8px; font-size: 11px; }
 #site-type button.on { background: var(--teal); color: var(--pale); }
 #site-type button:disabled { opacity: 0.35; cursor: default; background: var(--pale); }
-#sitemeta { color: var(--muted); font-size: 12px; }
+#sitemeta { color: var(--muted); font-size: 11px; }
 details { border-bottom: 1px solid var(--line); }
-summary { padding: 6px 12px; font-weight: 600; color: var(--teal); cursor: pointer; list-style: none; }
+summary { padding: 3px 10px; font-weight: 600; color: var(--teal); cursor: pointer; list-style: none; }
 summary::before { content: "\25B8  "; color: var(--muted); }
 details[open] summary::before { content: "\25BE  "; }
-.group { padding: 0 12px 8px; display: grid; gap: 5px; }
-.row { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 6px; }
-.row > span:first-child { color: var(--muted); }
+.group { padding: 0 10px 5px; display: grid; gap: 2px; }
+.row { display: grid; grid-template-columns: 108px 1fr; align-items: center; gap: 4px; }
+.row > span:first-child { color: var(--muted); white-space: nowrap; }
 .row input[type=range] { width: 100%; }
-.row select { padding: 2px 6px; }
+.row select { padding: 0 4px; }
+.row input[type=range] { height: 14px; margin: 0; }
 input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9aa5b1; border-radius: 3px; background: none; vertical-align: middle; }
 .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
 .swatches label { display: flex; align-items: center; gap: 6px; }
-.checks { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.checks { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; white-space: nowrap; }
 .checks.two { display: grid; grid-template-columns: 1fr 1fr; }
-.sub { color: var(--muted); font-size: 11px; }
-.key { color: var(--muted); font-size: 11px; }
+.sub { color: var(--muted); font-size: 10px; }
+.key { color: var(--muted); font-size: 10px; }
+.stepper { display: flex; align-items: center; }
+.stepper button { font-size: 9px; padding: 0 5px; line-height: 15px; }
+.stepper b { width: 6.5em; text-align: center; color: var(--text); }
 .buttons { display: flex; gap: 4px; }
-.buttons button { font-size: 11px; padding: 1px 6px; }
-#datasets { position: absolute; left: 12px; bottom: 28px; width: calc(var(--side) - 24px); background: var(--card); border-radius: 10px; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 12px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
-#datasets label { font-size: 12px; color: var(--muted); }
-#datasets select { font-size: 12px; padding: 1px 4px; }
+.buttons button { font-size: 10px; padding: 0 6px; }
+#datasets { position: absolute; left: 12px; bottom: 28px; width: calc(var(--side) - 24px); background: var(--card); border-radius: 10px; padding: 4px 8px; display: flex; flex-wrap: wrap; gap: 10px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+#datasets label { font-size: 11px; color: var(--muted); }
+#datasets select { font-size: 11px; padding: 0 4px; }
 #credit { position: absolute; right: 14px; bottom: 6px; font-size: 10px; color: var(--pale); line-height: 12px; }
 #credit a { color: var(--pale); }
 #credit button { font-size: 10px; line-height: 12px; padding: 0 6px; margin-right: 6px; cursor: pointer; }
@@ -67,17 +71,17 @@ input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9a
 #stats .rows span:nth-child(odd) { color: var(--muted); }
 #stats .rows span:nth-child(even) { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 #legend { display: flex; flex-wrap: wrap; gap: 2px 8px; white-space: nowrap; font-size: 0.85em; }
-#logs { width: 300px; box-sizing: border-box; flex-shrink: 0; background: var(--chart); border-radius: 8px; padding: 10px 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); font-variant-numeric: tabular-nums; }
-#logs h4 { margin: 0 0 8px; font-size: 12px; }
-#logs .lg { display: grid; grid-template-columns: 1fr 70px 80px; align-items: center; column-gap: 10px; padding: 2px 0; line-height: 1.4; white-space: nowrap; }
+#logs { width: 300px; box-sizing: border-box; flex-shrink: 0; background: var(--chart); border-radius: 8px; padding: 5px 10px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); font-variant-numeric: tabular-nums; }
+#logs h4 { margin: 0 0 3px; font-size: 11px; }
+#logs .lg { display: grid; grid-template-columns: 1fr 70px 80px; align-items: center; column-gap: 10px; padding: 0; line-height: 1.3; white-space: nowrap; }
 #logs .lg span:first-child { color: var(--muted); }
 #logs .lg span:not(:first-child) { text-align: right; font-weight: 600; }
-#logs .hd span { font-weight: 600; color: var(--text); font-size: 11px; }
-#logs .tot { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
+#logs .hd span { font-weight: 600; color: var(--text); font-size: 10px; }
+#logs .tot { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 3px; }
 #legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; cursor: pointer; }
-#transport { position: absolute; left: calc(var(--side) + 24px); right: 12px; bottom: 28px; background: var(--card); border-radius: 10px; padding: 4px 10px; display: flex; align-items: center; gap: 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
+#transport { position: absolute; left: calc(var(--side) + 24px); right: 12px; bottom: 28px; background: var(--card); border-radius: 10px; padding: 3px 8px; display: flex; align-items: center; gap: 10px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
 #month { flex: 1; min-width: 120px; }
-#date { min-width: 170px; font-variant-numeric: tabular-nums; }
+#date { min-width: 150px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #message { position: absolute; top: 45%; left: calc(50% + (var(--side) + 24px - 324px) / 2); transform: translate(-50%, -50%); background: var(--card); padding: 14px 20px; border-radius: 8px; font-size: 15px; }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap">
@@ -92,18 +96,21 @@ fetch("https://itcabalatreeview.goatcounter.com/counter/TOTAL.json").then((r) =>
 <div id="site-card"><div id="site"></div><div id="sitemeta"></div><div id="site-type"><button id="site-prev">&#9664;</button><button id="type-0">CABALA</button><button id="type-1">Measured</button><button id="site-next">&#9654;</button></div></div>
 <aside id="side">
   <details open><summary>Sun</summary><div class="group">
-    <div class="row"><span>Month</span><span><button id="sm-prev">&#9664;</button> <b id="sm-label" style="display:inline-block;min-width:2.6em;text-align:center">Jan</b> <button id="sm-next">&#9654;</button></span></div>
+    <div class="row"><span>Month</span><span class="stepper"><button id="sm-prev">&#9664;</button><b id="sm-label">Jan</b><button id="sm-next">&#9654;</button></span></div>
     <div class="row"><span>Time <b id="hour-label" style="color:var(--text)">12:00</b></span><input id="hour" type="range" min="4" max="20" step="0.25" value="12"></div>
     <div id="sun-info" style="color:var(--muted);white-space:pre-line"></div>
   </div></details>
   <details open><summary>Display</summary><div class="group">
-    <div class="row"><span>Colour by</span><select id="colour"><option value="pop">Population</option><option value="ht">Height</option></select></div>
-    <div class="row"><span>Wood <b id="thick-label" style="color:var(--text)">x1</b></span><input id="thick" type="range" min="1" max="3" step="0.25" value="1"></div>
-    <div class="row"><span>Branch <b id="bthick-label" style="color:var(--text)">x1</b></span><input id="bthick" type="range" min="1" max="3" step="0.25" value="1"></div>
-    <div class="row"><span>Foliage detail</span><select id="hd-detail"><option value="3">Order 3</option><option value="2">Order 2</option><option value="1">Order 1</option></select></div>
-    <div class="row"><span>Side shoot <b id="hd-ratio-label" style="color:var(--text)">x0.6</b></span><input id="hd-ratio" type="range" min="0.2" max="0.9" step="0.05" value="0.6"></div>
-    <div class="row"><span>Needle angle <b id="hd-angle-label" style="color:var(--text)">60&deg;</b></span><input id="hd-angle" type="range" min="20" max="80" step="5" value="60"></div>
-    <div class="row"><span>Overlap <b id="hd-overlap-label" style="color:var(--text)">30%</b></span><input id="hd-overlap" type="range" min="0" max="90" step="10" value="30"></div>
+    <div class="row"><span>Foliage detail</span><span class="stepper"><button data-step="hd-detail" data-dir="-1">&#9664;</button><b id="hd-detail-label">Order 3</b><button data-step="hd-detail" data-dir="1">&#9654;</button></span></div>
+    <div class="row"><span>Detail range</span><span class="stepper"><button data-step="hd-range" data-dir="-1">&#9664;</button><b id="hd-range-label">Normal</b><button data-step="hd-range" data-dir="1">&#9654;</button></span></div>
+    <select id="hd-detail" hidden><option value="1">Order 1</option><option value="2">Order 2</option><option value="3" selected>Order 3</option></select>
+    <select id="hd-range" hidden><option value="1" selected>Normal</option><option value="2">Far x2</option><option value="4">Very far x4</option></select>
+    <div class="row"><span>Side shoot</span><span class="stepper"><button data-step="hd-ratio" data-dir="-1">&#9664;</button><b id="hd-ratio-label">x0.6</b><button data-step="hd-ratio" data-dir="1">&#9654;</button></span></div>
+    <div class="row"><span>Needle angle</span><span class="stepper"><button data-step="hd-angle" data-dir="-1">&#9664;</button><b id="hd-angle-label">60&deg;</b><button data-step="hd-angle" data-dir="1">&#9654;</button></span></div>
+    <div class="row"><span>Overlap</span><span class="stepper"><button data-step="hd-overlap" data-dir="-1">&#9664;</button><b id="hd-overlap-label">30%</b><button data-step="hd-overlap" data-dir="1">&#9654;</button></span></div>
+    <input id="hd-ratio" type="range" min="0.2" max="0.9" step="0.05" value="0.6" hidden>
+    <input id="hd-angle" type="range" min="20" max="80" step="5" value="60" hidden>
+    <input id="hd-overlap" type="range" min="0" max="90" step="10" value="30" hidden>
     <div class="row"><span>Branch death</span><select id="mortality"><option value="cabala">CABALA crown base</option><option value="blossim">Blossim</option></select></div>
     <div class="checks two">
       <label><input id="ghost" type="checkbox" checked> Thinned, dead</label>
@@ -386,6 +393,17 @@ const VIG = [1, 0.7, 0.5, 0.3, 0.1], VIG_STEP = [[0.53, 0.34, 0.10, 0.03, 0], [0
 const WHORL_JITTER = 12 * Math.PI / 180;
 // Trees nearest the camera get side shoots first, then third-order shoots, while the shapes drawn stay under HD_BUDGET.
 const HD_BUDGET = 450000, HD_CAP = 700000;
+// Detail range multiplies both, so detail reaches further from the camera; branch and leaf buffers are made again at the new size.
+let hdRange = 1;
+function setDetailRange(range) {
+  if (range === hdRange && branchMesh) return;
+  hdRange = range;
+  if (!arch) return;
+  [branchMesh, leafMesh].forEach((im) => { if (im) { world.remove(im); im.dispose(); } });
+  branchMesh = makeInstanced(branchGeo, branchMat, arch.count + HD_CAP * hdRange, true, true);
+  leafMesh = makeInstanced(leafGeo, crownMat, HD_CAP * hdRange + data.trees.length * STEM_LEVELS * STEM_TUFTS, true, true);
+  leafMesh.visible = el("show-crown").checked;
+}
 // Count in a cluster for a random u in 0 to 1
 function clusterCount(mean, u) {
   let n = 0, p = Math.exp(-mean), cum = p;
@@ -534,7 +552,6 @@ let centre = new THREE.Vector3();
 const el = (id) => document.getElementById(id);
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3(), col = new THREE.Color();
 const POP_COL = [new THREE.Color(0x1b5e20), new THREE.Color(0x7cb342)];
-const LOW_COL = new THREE.Color(0xc6e377), HIGH_COL = new THREE.Color(0x0b4f1c);
 const MEASURED_COL = "#a8322d";
 function bindColour(id, apply) { el(id).addEventListener("input", (e) => { apply(e.target.value); rendered = -1; }); }
 function setOpacity(mat, o) { mat.opacity = o; mat.transparent = o < 1; mat.depthWrite = o >= 1; mat.needsUpdate = true; }
@@ -724,9 +741,9 @@ function buildDetail(d) {
   if (arch) buildYearLengths(d, arch);
   rootArch = d.roots ? buildRootArch(d) : null;
   if (arch) {
-    branchMesh = makeInstanced(branchGeo, branchMat, arch.count + HD_CAP, true, true);
+    branchMesh = makeInstanced(branchGeo, branchMat, arch.count + HD_CAP * hdRange, true, true);
     branchSegMesh = makeInstanced(branchSegGeo, branchMat, arch.count * 2, true, true);
-    leafMesh = makeInstanced(leafGeo, crownMat, HD_CAP + n * STEM_LEVELS * STEM_TUFTS, true, true);
+    leafMesh = makeInstanced(leafGeo, crownMat, HD_CAP * hdRange + n * STEM_LEVELS * STEM_TUFTS, true, true);
   }
   if (rootArch) {
     rootSegMesh = makeInstanced(rootSegGeo, rootMat, rootArch.segCap, false, false);
@@ -788,7 +805,6 @@ function writeColour(im, idx, r, g, b) {
 }
 
 function crownColour(i, k, out) {
-  if (el("colour").value === "ht") return out.copy(LOW_COL).lerp(HIGH_COL, data.ht[i][k] / 100 / maxHt);
   return out.copy(POP_COL[data.trees[i].pop === 2 ? 1 : 0]);
 }
 
@@ -848,7 +864,7 @@ function branchDiam(A, b, t) {
 function updateBranches(k) {
   const d = data, A = arch;
   const within = d.spacing.within_rows_m, between = d.spacing.between_rows_m;
-  const thick = parseFloat(el("bthick").value);
+  const thick = 1;
   const age = d.age_yr[k], stubKeep = d.params.stub_keep;
   const mode = el("mortality").value, KD = A.kd[mode], LD = A.ld[mode], FOL = d.foliage[mode];
   let nb = 0, ns = 0, nf = 0;
@@ -865,7 +881,7 @@ function updateBranches(k) {
   if (!A.tmpLL) { A.tmpLL = new Float32Array(A.count); A.curve = new Float32Array(A.count * CURVE_LEN); }
   // Shapes a tree needs: 2 a live branch drawn straight, 4 more drawn curved, about 8 more for each year of branch life with side shoots, and about 2 x years squared more with third-order shoots.
   if (!A.cost2) { A.cost2 = new Float32Array(nT); A.cost3 = new Float32Array(nT); }
-  let nAlive = 0, spare = HD_BUDGET;
+  let nAlive = 0, spare = HD_BUDGET * hdRange;
   for (let i = 0; i < nT; i++) {
     if (d.alive[i][k] !== 1) continue;
     const t = d.trees[i], x = (t.x ?? t.col * within) - _cam.x, y = d.ht[i][k] / 200 - _cam.y, z = (t.z ?? t.row * between) - _cam.z;
@@ -1183,7 +1199,7 @@ function lateralTaper(f, split) {
 function updateRoots(k) {
   const d = data, R = rootArch;
   const within = d.spacing.within_rows_m, between = d.spacing.between_rows_m;
-  const thick = parseFloat(el("thick").value);
+  const thick = 1;
   // Root depth, bole, lateral reach and radii, root volumes and fine root counts from the data file
   const RD = d.roots, F = RD.fine;
   const depth = d.root_depth[k] / 100;
@@ -1300,7 +1316,7 @@ function hideBranchesAndRoots(showBranches, showRoots) {
 function render(k, light = false) {
   const d = data;
   const within = d.spacing.within_rows_m, between = d.spacing.between_rows_m;
-  const thick = parseFloat(el("thick").value);
+  const thick = 1;
   const showGhost = el("ghost").checked;
   const showBranches = el("show-branches").checked && arch !== null;
   const showRoots = el("show-roots").checked && rootArch !== null;
@@ -1476,8 +1492,23 @@ el("play").addEventListener("click", () => {
 });
 el("month").addEventListener("input", (e) => { month = parseInt(e.target.value, 10); scrubUntil = performance.now() + SCRUB_PAUSE_MS; });
 el("month").addEventListener("change", () => { scrubUntil = 0; });
-["thick", "bthick", "ghost", "colour", "mortality", "hd-detail", "hd-ratio", "hd-angle", "hd-overlap"].forEach((id) => el(id).addEventListener("input", () => { rendered = -1; }));
+["ghost", "mortality", "hd-ratio", "hd-angle", "hd-overlap"].forEach((id) => el(id).addEventListener("input", () => { rendered = -1; }));
 el("show-branches").addEventListener("change", () => { rendered = -1; });
+// Steppers: each click moves its hidden slider one step, or its hidden list one option (shown in its label), which then acts as if changed by hand.
+document.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => {
+  const input = el(b.dataset.step), dir = parseInt(b.dataset.dir, 10);
+  if (input.tagName === "SELECT") {
+    input.selectedIndex = Math.min(input.options.length - 1, Math.max(0, input.selectedIndex + dir));
+    el(input.id + "-label").textContent = input.options[input.selectedIndex].text;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return;
+  }
+  const step = parseFloat(input.step);
+  input.value = Math.min(parseFloat(input.max), Math.max(parseFloat(input.min), parseFloat(input.value) + step * dir));
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}));
+el("hd-detail").addEventListener("change", () => { rendered = -1; });
+el("hd-range").addEventListener("change", (e) => { setDetailRange(parseInt(e.target.value, 10)); rendered = -1; });
 el("show-crown").addEventListener("change", () => { rendered = -1; });
 el("show-shadows").addEventListener("change", (e) => { sun.castShadow = e.target.checked; });
 el("show-defects").addEventListener("change", () => { rendered = -1; });
@@ -1490,12 +1521,10 @@ el("show-roots").addEventListener("change", (e) => {
   el("o-ground").checked = on;
   rendered = -1;
 });
-el("thick").addEventListener("input", (e) => { el("thick-label").textContent = "x" + e.target.value; });
 controls.addEventListener("end", () => { lodCheck = true; });
 el("hd-ratio").addEventListener("input", (e) => { el("hd-ratio-label").textContent = "x" + e.target.value; });
 el("hd-overlap").addEventListener("input", (e) => { el("hd-overlap-label").textContent = e.target.value + "%"; });
 el("hd-angle").addEventListener("input", (e) => { el("hd-angle-label").textContent = e.target.value + "\u00b0"; });
-el("bthick").addEventListener("input", (e) => { el("bthick-label").textContent = "x" + e.target.value; });
 el("cam-iso").addEventListener("click", () => { if (data) setCamera("iso"); });
 el("cam-top").addEventListener("click", () => { if (data) setCamera("top"); });
 el("cam-side").addEventListener("click", () => { if (data) setCamera("side"); });
