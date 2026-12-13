@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<!-- #06.12.26 #10 -->
+<!-- #13.12.26 #10 -->
 <!-- Copyright (c) 2026 Bioeconomy Science Institute. All rights reserved. Proprietary and confidential. No copying, modification, reverse engineering or publication without the prior written permission of BSI. See licence.html. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CABALA tree viewer</title>
+<title>CABALA tree viewer HD</title>
 <style>
 :root { --side: 290px; --card: rgba(166,166,166,0.94); --chart: rgba(215,215,215,0.94); --line: #c9e6d6; --text: #00424a; --muted: #1f4a4f; --teal: #00424a; --mint: #80ffb4; --pale: #d3ffe5; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #4b637c; font-family: Poppins, "Segoe UI", Arial, sans-serif; color: var(--text); font-size: 13px; }
@@ -16,6 +16,7 @@ input[type=checkbox] { accent-color: var(--teal); }
 input[type=range] { accent-color: var(--teal); }
 #brand { position: absolute; top: 12px; left: 12px; width: var(--side); box-sizing: border-box; background: var(--teal); border-radius: 10px; padding: 10px 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
 #brand img { display: block; height: 46px; }
+#version { position: absolute; right: 8px; bottom: 4px; font-size: 9px; color: var(--pale); }
 #side { position: absolute; top: 86px; max-height: calc(100% - 280px); left: 12px; width: var(--side); background: var(--card); border-radius: 10px; overflow-y: auto; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
 #site-card { display: none; position: absolute; top: 12px; left: calc(50% + (var(--side) + 24px - 324px) / 2); transform: translateX(-50%); background: var(--card); border-radius: 10px; padding: 6px 8px; text-align: center; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
 #site { font-size: 24px; font-weight: 600; line-height: 1.2; }
@@ -55,6 +56,9 @@ input[type=color] { width: 22px; height: 18px; padding: 0; border: 1px solid #9a
 #sources p { margin: 0 0 6px; padding-left: 22px; text-indent: -22px; }
 #sources-close { float: right; cursor: pointer; }
 #right { position: absolute; top: 12px; right: 12px; width: 300px; box-sizing: content-box; padding: 0 6px 6px 6px; max-height: calc(100vh - 84px); overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+#top-row { display: flex; gap: 10px; align-items: flex-start; }
+#top-col { width: 136px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+#vc-sph { display: block; background: var(--chart); border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
 #stats { width: 120px; }
 #violins { background: var(--chart); border-radius: 8px; padding: 4px; box-shadow: 0 1px 6px rgba(0,0,0,0.15); }
 #violins canvas { display: block; }
@@ -84,7 +88,7 @@ fetch("https://itcabalatreeview.goatcounter.com/counter/TOTAL.json").then((r) =>
 </head>
 <body>
 <div id="view"></div>
-<div id="brand"><a href="https://www.bioeconomyscience.co.nz/" target="_blank" rel="noopener"><img src="img/BSI_Ingoa_Logo.png" alt="Bioeconomy Science Institute"></a></div>
+<div id="brand"><a href="https://www.bioeconomyscience.co.nz/" target="_blank" rel="noopener"><img src="img/BSI_Ingoa_Logo.png" alt="Bioeconomy Science Institute"></a><span id="version">#13.12.26 #10</span></div>
 <div id="site-card"><div id="site"></div><div id="sitemeta"></div><div id="site-type"><button id="site-prev">&#9664;</button><button id="type-0">CABALA</button><button id="type-1">Measured</button><button id="site-next">&#9654;</button></div></div>
 <aside id="side">
   <details open><summary>Sun</summary><div class="group">
@@ -96,6 +100,10 @@ fetch("https://itcabalatreeview.goatcounter.com/counter/TOTAL.json").then((r) =>
     <div class="row"><span>Colour by</span><select id="colour"><option value="pop">Population</option><option value="ht">Height</option></select></div>
     <div class="row"><span>Wood <b id="thick-label" style="color:var(--text)">x1</b></span><input id="thick" type="range" min="1" max="3" step="0.25" value="1"></div>
     <div class="row"><span>Branch <b id="bthick-label" style="color:var(--text)">x1</b></span><input id="bthick" type="range" min="1" max="3" step="0.25" value="1"></div>
+    <div class="row"><span>Foliage detail</span><select id="hd-detail"><option value="3">Order 3</option><option value="2">Order 2</option><option value="1">Order 1</option></select></div>
+    <div class="row"><span>Side shoot <b id="hd-ratio-label" style="color:var(--text)">x0.6</b></span><input id="hd-ratio" type="range" min="0.2" max="0.9" step="0.05" value="0.6"></div>
+    <div class="row"><span>Needle angle <b id="hd-angle-label" style="color:var(--text)">60&deg;</b></span><input id="hd-angle" type="range" min="20" max="80" step="5" value="60"></div>
+    <div class="row"><span>Overlap <b id="hd-overlap-label" style="color:var(--text)">30%</b></span><input id="hd-overlap" type="range" min="0" max="90" step="10" value="30"></div>
     <div class="row"><span>Branch death</span><select id="mortality"><option value="cabala">CABALA crown base</option><option value="blossim">Blossim</option></select></div>
     <div class="checks two">
       <label><input id="ghost" type="checkbox" checked> Thinned, dead</label>
@@ -119,11 +127,8 @@ fetch("https://itcabalatreeview.goatcounter.com/counter/TOTAL.json").then((r) =>
       <label><input id="c-pop1" type="color" value="#1b5e20">Crowns</label>
       <label><input id="c-pop2" type="color" value="#7cb342">Selfed</label>
       <label><input id="c-thin" type="color" value="#d9822b">Thinned</label>
-      <label><input id="c-dead-growth" type="color" value="#8e44ad">Decline</label>
       <label><input id="c-dead-starvation" type="color" value="#e53935">Starve</label>
-      <label><input id="c-dead-zero" type="color" value="#f9d71c">Volume</label>
       <label><input id="c-dead-drought" type="color" value="#8d6e63">Drought</label>
-      <label><input id="c-dead-belowcrown" type="color" value="#5c6bc0">Below</label>
     </div>
     <div class="checks"><span class="sub">See-through</span><label><input id="o-ground" type="checkbox"> Ground</label><label><input id="o-trunk" type="checkbox"> Trunks</label></div>
     <span class="sub">Opacity</span>
@@ -133,16 +138,15 @@ fetch("https://itcabalatreeview.goatcounter.com/counter/TOTAL.json").then((r) =>
   </div></details>
 </aside>
 <div id="right">
+<div id="top-row"><canvas id="vc-sph" width="154" height="150"></canvas><div id="top-col">
 <div id="stats"></div>
 <div id="legend">
   <div><i id="lg-alive" style="background:#1b5e20"></i>Alive</div>
   <div><i id="lg-thin" style="background:#d9822b"></i>Thinned</div>
-  <div><i id="lg-dead-growth" style="background:#8e44ad"></i>Decline</div>
   <div><i id="lg-dead-starvation" style="background:#e53935"></i>Starve</div>
-  <div><i id="lg-dead-zero" style="background:#f9d71c"></i>Volume</div>
   <div><i id="lg-dead-drought" style="background:#8d6e63"></i>Drought</div>
-  <div><i id="lg-dead-belowcrown" style="background:#5c6bc0"></i>Below</div>
 </div>
+</div></div>
 <div id="violins"><canvas id="vc-dbh" width="300" height="150"></canvas><canvas id="vc-ht" width="300" height="150"></canvas></div>
 <div id="logs" hidden></div>
 </div>
@@ -309,7 +313,7 @@ const groundMat = new THREE.MeshStandardMaterial({ color: 0x3c321e, roughness: 1
 const thinMat = new THREE.MeshStandardMaterial({ color: 0xd9822b, roughness: 0.9, transparent: true, opacity: 0.6, depthWrite: false });
 const deadMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true, opacity: 0.6, depthWrite: false });
 // Dead trees are coloured by the death type the engine recorded (tree "death" in the data); data built before 06.12.26 has none and must be rebuilt.
-const DEAD_COL = { growth: new THREE.Color("#8e44ad"), starvation: new THREE.Color("#e53935"), zero: new THREE.Color("#f9d71c"), drought: new THREE.Color("#8d6e63"), belowcrown: new THREE.Color("#5c6bc0") };
+const DEAD_COL = { starvation: new THREE.Color("#e53935"), drought: new THREE.Color("#8d6e63") };
 function coneGeo(tipRatio, seg) {
   const g = new THREE.CylinderGeometry(tipRatio, 1, 1, seg, 1, true);
   g.rotateZ(-Math.PI / 2);
@@ -318,15 +322,21 @@ function coneGeo(tipRatio, seg) {
   return g;
 }
 
-function foliageGeo(seg) {
+// Needle tube: a sausage around a shoot, the same width along its body with rounded, closed ends. Unit length along x, unit radius.
+// The ends are rounded over a share of the tube's length, so short tubes have short ends.
+function tubeGeo(seg) {
   const pos = [], colr = [];
   const put = (x, y, z, c) => { pos.push(x, y, z); colr.push(c, c, c); };
+  const rings = [[0, 0], [0.06, 0.68], [0.2, 1], [0.84, 1], [0.96, 0.66], [1, 0]];
   for (let s = 0; s < seg; s++) {
     const a0 = s / seg * Math.PI * 2, a1 = (s + 1) / seg * Math.PI * 2;
     const y0 = Math.cos(a0), z0 = Math.sin(a0), y1 = Math.cos(a1), z1 = Math.sin(a1);
     const c0 = 0.8 + 0.2 * y0, c1 = 0.8 + 0.2 * y1;
-    put(0, 0, 0, 0.55); put(0.45, y0, z0, c0); put(0.45, y1, z1, c1);
-    put(1, 0, 0, 1); put(0.45, y1, z1, c1); put(0.45, y0, z0, c0);
+    for (let r = 0; r < rings.length - 1; r++) {
+      const [xa, ra] = rings[r], [xb, rb] = rings[r + 1], sa = 0.82 + 0.18 * xa, sb = 0.82 + 0.18 * xb;
+      if (ra > 0) { put(xa, y0 * ra, z0 * ra, c0 * sa); put(xb, y0 * rb, z0 * rb, c0 * sb); put(xa, y1 * ra, z1 * ra, c1 * sa); }
+      if (rb > 0) { put(xa, y1 * ra, z1 * ra, c1 * sa); put(xb, y0 * rb, z0 * rb, c0 * sb); put(xb, y1 * rb, z1 * rb, c1 * sb); }
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -336,34 +346,147 @@ function foliageGeo(seg) {
 }
 
 const branchGeo = coneGeo(0.05, 5);
+const SEG_TAPER = 0.72;
+const branchSegGeo = coneGeo(SEG_TAPER, 5);
 const rootSegGeo = coneGeo(0.5, 6);
 const rootTipGeo = coneGeo(0.05, 6);
-const leafGeo = foliageGeo(5);
+const leafGeo = tubeGeo(5);
 const branchMat = new THREE.MeshStandardMaterial({ color: 0x5a3d28, roughness: 0.95, vertexColors: true });
 const rootMat = new THREE.MeshStandardMaterial({ color: 0x8b6b4a, roughness: 0.95, vertexColors: true });
 const fineRootMat = new THREE.LineBasicMaterial({ color: 0xc8ab84, transparent: true, opacity: 0.7 });
 
-// Foliage leaf area density (m2 leaf per m3 of tuft) used to turn leaf area into tuft size.
-// A tree's tufts may fill at most CROWN_FILL of its crown cone (CABALA crown width and length); above that, its density rises so the leaf area fits.
-const LAD = 2.0, CROWN_FILL = 0.6;
-// Needle tufts per live branch: at and len are fractions of branch length; neighbouring tufts overlap.
-// Side tufts sit on a branchlet that leaves the branch at fraction "from", turned "side" radians, "twig" long.
-// A tuft's radius is capped at TUFT_MAX_R x its own length, keeping tufts slim.
-const TUFT_MAX_R = 0.35, TUFT_MAX_LEN = 0.9, BASE_TUFT_R = 0.5, BASE_TUFT_LEN = 0.5;
-// Seedling stem foliage (trees with no live branch): whorl count, tufts per whorl and reach as a share of crown radius.
+// HD foliage: needles are drawn as tubes around the shoots of each live branch, on three shoot orders: branch, side shoot, third-order shoot.
+// Values by shoot order are for stem, branch, side shoot and third-order shoot (Fernandez et al., 2011, orders 1 to 4).
+// NEEDLE_LEN: needle length (m). Tube radius = needle length x sin(needle angle); the angle is set on the Needle angle slider (no measured value).
+// LA_PER_M: projected leaf area (m2) on a metre of foliated shoot, from fascicles per cm, needle length and fascicle diameter.
+const NEEDLE_LEN = [0.137, 0.110, 0.089, 0.059], LA_PER_M = [0.30, 0.24, 0.19, 0.11], TUBE_FAT = 2.5;
+// Needle survival (Fernandez et al., 2011, eq. 23): chance alive = e^x / (1 + e^x), x = m1 + m2 x needle age (months) + m3 x depth below the tree top (cm). SURV rows: [m1, m2, m3] for orders 1 to 4.
+// A shoot is taken to lengthen evenly. Needles cover it from the tip back to the age where half survive, and that zone holds LA_PER_M x its mean survival.
+// A branch with less leaf area than its zones hold loses the inner needles first; one with more is drawn with fatter tubes, up to TUBE_FAT.
+const SURV = [[7.8602, -0.0891, -0.0159], [5.6420, -0.0807, -0.0018], [10.6172, -0.1091, -0.0051], [8.8290, -0.1857, -0.0007]];
+const _nz = [0, 0];
+// Needle zone of a shoot of age shootAge (years): _nz[0] = share of its length from the tip, _nz[1] = mean survival in that share.
+function needleZone(ord, shootAge, depthCm) {
+  const m = SURV[ord], x0 = m[0] + m[2] * depthCm, months = Math.min(shootAge * 12, -x0 / m[1]);
+  if (months <= 0) { _nz[0] = 0; _nz[1] = 0; return; }
+  _nz[0] = months / (shootAge * 12);
+  _nz[1] = (Math.log(1 + Math.exp(x0)) - Math.log(1 + Math.exp(x0 + m[1] * months))) / (-m[1] * months);
+}
+// Branch shape: three straight pieces (BR_SEG shares of the length). The tip turns up by SWEEP (BR_SWEEP share reached at each piece).
+// A new branch starts at YOUNG_START of its final angle from the stem and reaches that angle at YOUNG_YEARS.
+const BR_SEG = [0.4, 0.35, 0.25], BR_SWEEP = [0, 0.35, 1], SWEEP = 20 * Math.PI / 180, YOUNG_START = 0.35, YOUNG_YEARS = 1.5;
+// Branch growth by year. A branch's length at each birthday is stored when the data are loaded (yearLen) and never shortens.
+// Each year's extension of MIN_EXT or more ends in a cluster of side shoots; the count is drawn around a mean of 4.18 on a branch and 2.09 on a side shoot (Fernandez et al., 2011).
+// Vigour in a cluster: the first shoot is 1, each next one steps down by the chances in VIG_STEP (Fernandez et al., 2011, supplement); VIG is the value drawn for each class.
+// A side shoot extends each later year by ratio x its vigour x its parent's extension that year, and stops for good once that falls under MIN_EXT.
+// The ratio is set on the Side shoot slider (no measured value). Third-order shoots grow from side shoots by the same rule.
+// The shoots of a cluster leave the parent at SIDE_ANGLE (Fernandez et al., 2011), spaced evenly around it from a random start, each turned up to WHORL_JITTER either way.
+const CLUSTER_MEAN = [4.18, 2.09], SIDE_ANGLE = 45 * Math.PI / 180, MIN_EXT = 0.02, MIN_SIDE = 0.04;
+const VIG = [1, 0.7, 0.5, 0.3, 0.1], VIG_STEP = [[0.53, 0.34, 0.10, 0.03, 0], [0, 0.47, 0.39, 0.11, 0.03], [0, 0, 0.49, 0.45, 0.06], [0, 0, 0, 0.65, 0.35], [0, 0, 0, 0, 1]];
+const WHORL_JITTER = 12 * Math.PI / 180;
+// Trees nearest the camera get side shoots first, then third-order shoots, while the shapes drawn stay under HD_BUDGET.
+const HD_BUDGET = 450000, HD_CAP = 700000;
+// Count in a cluster for a random u in 0 to 1
+function clusterCount(mean, u) {
+  let n = 0, p = Math.exp(-mean), cum = p;
+  while (u > cum && n < 12) { n++; p *= mean / n; cum += p; }
+  return n;
+}
+// Vigour class of the next shoot in a cluster
+function nextVigour(cls, u) {
+  const row = VIG_STEP[cls];
+  let cum = 0;
+  for (let c = cls; c < 5; c++) { cum += row[c]; if (u <= cum) return c; }
+  return 4;
+}
+// Needles lean forward, so a tube runs past the shoot tip by needle length x cos(needle angle). The hit boxes end at the wood tip, so needles of neighbouring shoots can cross.
+// Seedling stem foliage (trees with no live branch): whorl count, shoots per whorl and reach as a share of crown radius.
 const STEM_FOLIAGE_R = 0.5, STEM_LEVELS = 16, STEM_TUFTS = 5;
-const TUFTS = [
-  { side: 0, at: 0.12, len: 0.42 },
-  { side: 0, at: 0.38, len: 0.42 },
-  { side: 0, at: 0.62, len: 0.40 },
-  { side: 0.7, from: 0.4, twig: 0.4, at: 0.0, len: 0.45 },
-  { side: -0.7, from: 0.55, twig: 0.35, at: 0.0, len: 0.42 }
-];
+// Scratch list of the shoots of one branch: origin, direction, length, order, parent wood diameter share.
+const AX_MAX = 4096, YEARS_MAX = 80;
+const axO = new Float32Array(AX_MAX * 3), axD = new Float32Array(AX_MAX * 3), axL = new Float32Array(AX_MAX), axF = new Float32Array(AX_MAX), axOrd = new Uint8Array(AX_MAX);
+// Hit boxes: every shoot of a tree drawn with side shoots takes up space as a capsule of its needle tube radius.
+// A side shoot grows from its base until it touches another shoot's capsule and stops there. Shoots formed earlier claim space first, the stronger of a year before the weaker.
+// The Overlap slider sets how far two capsules may enter each other before they count as touching. The check starts HB_START along the shoot, clear of its parent and its own whorl.
+// The capsules are held as points HB_GAP apart in a grid of HB_CELL cells, so only nearby shoots are compared.
+const HB_CELL = 0.18, HB_STEP = 0.06, HB_GAP = 0.09, HB_START = [0, 0, 0.2, 0.12], HB_SIZE = 1 << 16, HB_CAP = 600000;
+const hbHead = new Int32Array(HB_SIZE), hbNext = new Int32Array(HB_CAP), hbOwner = new Int32Array(HB_CAP);
+const hbX = new Float32Array(HB_CAP), hbY = new Float32Array(HB_CAP), hbZ = new Float32Array(HB_CAP), hbR = new Float32Array(HB_CAP);
+let hbN = 0;
+function hbAddShoot(ox, oy, oz, dx, dy, dz, len, r, owner) {
+  for (let t = 0; t <= len && hbN < HB_CAP; t += HB_GAP) {
+    const x = ox + dx * t, y = oy + dy * t, z = oz + dz * t;
+    const h = ((Math.floor(x / HB_CELL) * 73856093) ^ (Math.floor(y / HB_CELL) * 19349663) ^ (Math.floor(z / HB_CELL) * 83492791)) & (HB_SIZE - 1);
+    hbX[hbN] = x; hbY[hbN] = y; hbZ[hbN] = z; hbR[hbN] = r; hbOwner[hbN] = owner; hbNext[hbN] = hbHead[h]; hbHead[h] = hbN++;
+  }
+}
+// Length a shoot reaches before its capsule touches another's (not its parent's)
+function hbGrow(ox, oy, oz, dx, dy, dz, len, r, parent, keep, start) {
+  for (let t = start; t < len; t += HB_STEP) {
+    const x = ox + dx * t, y = oy + dy * t, z = oz + dz * t;
+    const ix = Math.floor(x / HB_CELL), iy = Math.floor(y / HB_CELL), iz = Math.floor(z / HB_CELL);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+      for (let q = hbHead[(((ix + a) * 73856093) ^ ((iy + b) * 19349663) ^ ((iz + c) * 83492791)) & (HB_SIZE - 1)]; q >= 0; q = hbNext[q]) {
+        if (hbOwner[q] === parent) continue;
+        const ex = hbX[q] - x, ey = hbY[q] - y, ez = hbZ[q] - z, touch = (r + hbR[q]) * keep;
+        if (ex * ex + ey * ey + ez * ez < touch * touch) return t;
+      }
+    }
+  }
+  return len;
+}
+// Side shoots of one tree, held between the growth pass and the drawing pass
+const S2_MAX = 60000, BL_MAX = 4096;
+const s2O = new Float32Array(S2_MAX * 3), s2D = new Float32Array(S2_MAX * 3), s2L = new Float32Array(S2_MAX), s2Rv = new Float32Array(S2_MAX);
+const s2J = new Int32Array(S2_MAX), s2Last = new Int32Array(S2_MAX), s2Key = new Int32Array(S2_MAX), s2Bl = new Int32Array(S2_MAX), s2Ord = new Uint32Array(S2_MAX);
+const s2First = new Int32Array(BL_MAX + 1);
+// Fills yrC with a branch's length at the end of each year of its life (yrC[j] after j years, yrC[full + 1] now); returns its full years
+function fillYears(A, b, k, len, reachScale) {
+  const full = Math.min(Math.floor((k - A.kf[b]) / 12), A.yearStart[b + 1] - A.yearStart[b]);
+  yrC[0] = 0;
+  for (let j = 1; j <= full; j++) yrC[j] = Math.min(A.yearLen[A.yearStart[b] + j - 1] * reachScale, len);
+  yrC[full + 1] = len;
+  return full;
+}
+// Scratch for one branch: its length at the end of each year of life, and a side shoot's length at the end of each year.
+const yrC = new Float32Array(YEARS_MAX + 2), yrS = new Float32Array(YEARS_MAX + 2);
+// Scratch for one branch: start, direction, length and distance along the branch of each of its three pieces.
+const cvO = new Float32Array(9), cvD = new Float32Array(9), cvL = new Float32Array(3), cvS = new Float32Array(4);
+const _cam = new THREE.Vector3();
+function branchCurve(A, b, tx, tz, len, bAge, straight) {
+  const th0 = Math.atan2(A.sinA[b], A.cosA[b]) * (YOUNG_START + (1 - YOUNG_START) * Math.min(1, bAge / YOUNG_YEARS));
+  let x = tx, y = A.pos[b], z = tz, s = 0;
+  for (let g = 0; g < 3; g++) {
+    const th = Math.max(th0 - SWEEP * BR_SWEEP[g], 0.09), st = Math.sin(th), L = len * BR_SEG[g], o = g * 3;
+    cvO[o] = x; cvO[o + 1] = y; cvO[o + 2] = z;
+    cvD[o] = A.ux[b] * st; cvD[o + 1] = Math.cos(th); cvD[o + 2] = A.uz[b] * st;
+    cvL[g] = L; cvS[g] = s;
+    x += cvD[o] * L; y += cvD[o + 1] * L; z += cvD[o + 2] * L; s += L;
+  }
+  cvS[3] = s;
+  // Distant trees: one straight piece from the branch base to its tip
+  if (straight) {
+    const cx = x - tx, cy = y - A.pos[b], cz = z - tz, chord = Math.hypot(cx, cy, cz);
+    cvD[0] = cx / chord; cvD[1] = cy / chord; cvD[2] = cz / chord;
+    cvL[0] = chord; cvS[1] = chord;
+  }
+}
+const _sd = new Float32Array(3);
+// Direction of a side shoot: the parent direction tilted SIDE_ANGLE, at angle roll around the parent.
+function sideDir(dx, dy, dz, roll, out) {
+  _dir.set(dx, dy, dz);
+  _p1.crossVectors(Math.abs(dy) < 0.99 ? UP : SIDE, _dir).normalize();
+  _p2.crossVectors(_dir, _p1);
+  const ca = Math.cos(SIDE_ANGLE), sa = Math.sin(SIDE_ANGLE), cr = Math.cos(roll), sr = Math.sin(roll);
+  out[0] = dx * ca + (_p1.x * cr + _p2.x * sr) * sa;
+  out[1] = dy * ca + (_p1.y * cr + _p2.y * sr) * sa;
+  out[2] = dz * ca + (_p1.z * cr + _p2.z * sr) * sa;
+}
 
 let data = null;
 let world = null;
 let trunks = null, crowns = null, thinTrunks = null, thinCrowns = null, deadTrunks = null, deadCrowns = null;
-let branchMesh = null, leafMesh = null, rootSegMesh = null, rootTipMesh = null, fineRootLines = null;
+let branchMesh = null, branchSegMesh = null, leafMesh = null, rootSegMesh = null, rootTipMesh = null, fineRootLines = null;
 let arch = null, rootArch = null;
 let lastAlive = null;
 let defectMarks = null, treeIndex = null, gradeSegs = null;
@@ -504,8 +627,8 @@ function load(d) {
   // Thinned and dead trees are see-through markers, so they cast no shadow.
   trunks.castShadow = crowns.castShadow = true;
   crowns.setColorAt(0, POP_COL[0]);
-  deadTrunks.setColorAt(0, DEAD_COL.growth);
-  deadCrowns.setColorAt(0, DEAD_COL.growth);
+  deadTrunks.setColorAt(0, DEAD_COL.starvation);
+  deadCrowns.setColorAt(0, DEAD_COL.starvation);
   world.add(trunks, crowns, thinTrunks, thinCrowns, deadTrunks, deadCrowns);
   // A coloured band on the stem at each defect's height (fork height, or the centre of a defect zone); a tree can carry several.
   defectMarks = new THREE.InstancedMesh(trunkGeo, defectMat, 4 * n);
@@ -552,7 +675,8 @@ function load(d) {
   el("sitemeta").textContent = n + " trees planted";
   el("site-card").style.display = "block";
   el("message").style.display = "none";
-  month = m - 1;
+  month = 0;
+  for (let k = 1; k < m; k++) if (Math.abs(d.age_yr[k] - START_AGE) < Math.abs(d.age_yr[month] - START_AGE)) month = k;
   rendered = -1;
   setCamera("iso");
 }
@@ -569,15 +693,16 @@ function setCamera(kind) {
 
 function buildDetail(d) {
   const n = d.trees.length;
-  [branchMesh, leafMesh, rootSegMesh, rootTipMesh].forEach((im) => { if (im) { world.remove(im); im.dispose(); } });
+  [branchMesh, branchSegMesh, leafMesh, rootSegMesh, rootTipMesh].forEach((im) => { if (im) { world.remove(im); im.dispose(); } });
   if (fineRootLines) { world.remove(fineRootLines); fineRootLines.geometry.dispose(); }
-  branchMesh = leafMesh = rootSegMesh = rootTipMesh = fineRootLines = null;
+  branchMesh = branchSegMesh = leafMesh = rootSegMesh = rootTipMesh = fineRootLines = null;
   arch = d.branches ? buildArch(d) : null;
+  if (arch) buildYearLengths(d, arch);
   rootArch = d.roots ? buildRootArch(d) : null;
   if (arch) {
-    const sideTufts = TUFTS.filter((T) => T.side !== 0).length;
-    branchMesh = makeInstanced(branchGeo, branchMat, arch.count * (1 + sideTufts), true, true);
-    leafMesh = makeInstanced(leafGeo, crownMat, arch.count * (TUFTS.length + 1) + n * STEM_LEVELS * STEM_TUFTS, true, true);
+    branchMesh = makeInstanced(branchGeo, branchMat, arch.count + HD_CAP, true, true);
+    branchSegMesh = makeInstanced(branchSegGeo, branchMat, arch.count * 2, true, true);
+    leafMesh = makeInstanced(leafGeo, crownMat, HD_CAP + n * STEM_LEVELS * STEM_TUFTS, true, true);
   }
   if (rootArch) {
     rootSegMesh = makeInstanced(rootSegGeo, rootMat, rootArch.segCap, false, false);
@@ -669,6 +794,24 @@ function buildArch(d) {
   };
 }
 
+// Length of every branch at each birthday, from the crown outline, never shortening. yearStart[b] is the first entry of branch b in yearLen.
+function buildYearLengths(d, A) {
+  const nK = d.dates.length, yearStart = new Int32Array(A.count + 1);
+  let total = 0;
+  const life = (b) => Math.min(YEARS_MAX, Math.max(0, Math.floor((Math.min(A.kp[b], Math.max(A.kd.cabala[b], A.kd.blossim[b]), nK - 1) - A.kf[b]) / 12)));
+  for (let b = 0; b < A.count; b++) { yearStart[b] = total; total += life(b); }
+  yearStart[A.count] = total;
+  const yearLen = new Float32Array(total);
+  for (let i = 0; i < d.trees.length; i++) for (let b = A.start[i]; b < A.start[i + 1]; b++) {
+    let prev = 0;
+    for (let j = 0, n = yearStart[b + 1] - yearStart[b]; j < n; j++) {
+      prev = Math.max(prev, liveLength(A, i, A.kf[b] + 12 * (j + 1), A.pos[b], A.sinA[b], A.fr[b]));
+      yearLen[yearStart[b] + j] = prev;
+    }
+  }
+  A.yearStart = yearStart; A.yearLen = yearLen;
+}
+
 // Branch diameter (mm) at age t: 0 at the start of the
 // shoot year, then the yearly Blossim diameters from age a0
 function branchDiam(A, b, t) {
@@ -684,11 +827,43 @@ function updateBranches(k) {
   const thick = parseFloat(el("bthick").value);
   const age = d.age_yr[k], stubKeep = d.params.stub_keep;
   const mode = el("mortality").value, KD = A.kd[mode], LD = A.ld[mode], FOL = d.foliage[mode];
-  let nb = 0, nf = 0;
+  let nb = 0, ns = 0, nf = 0;
+  const woodCap = branchMesh.instanceMatrix.count, leafCap = leafMesh.instanceMatrix.count;
+  const ratio = parseFloat(el("hd-ratio").value), sinNeedle = Math.sin(parseFloat(el("hd-angle").value) * Math.PI / 180);
+  const keep = 1 - parseFloat(el("hd-overlap").value) / 100, rTube = NEEDLE_LEN.map((v) => v * sinNeedle);
+  const cosNeedle = Math.sqrt(1 - sinNeedle * sinNeedle), fwd = NEEDLE_LEN.map((v) => v * cosNeedle);
+  if (!A.tmpI) A.tmpI = new Int32Array(A.count);
+  // Detail level of each tree: nearest the camera first, up to the level chosen, while the stand total fits HD_BUDGET
+  const nT = d.trees.length, top = parseInt(el("hd-detail").value, 10);
+  if (!A.lvl) { A.lvl = new Uint8Array(nT); A.dist = new Float32Array(nT); A.near = new Uint32Array(nT); A.nLive = new Int32Array(nT); }
+  world.worldToLocal(_cam.copy(camera.position));
+  // Shapes a tree needs: 2 a live branch drawn straight, 4 more drawn curved, about 8 more for each year of branch life with side shoots, and about 2 x years squared more with third-order shoots.
+  if (!A.cost2) { A.cost2 = new Float32Array(nT); A.cost3 = new Float32Array(nT); }
+  let nAlive = 0, spare = HD_BUDGET;
+  for (let i = 0; i < nT; i++) {
+    if (d.alive[i][k] !== 1) continue;
+    const t = d.trees[i], x = (t.x ?? t.col * within) - _cam.x, y = d.ht[i][k] / 200 - _cam.y, z = (t.z ?? t.row * between) - _cam.z;
+    let live = 0, c2 = 0, c3 = 0;
+    for (let b = A.start[i]; b < A.start[i + 1]; b++) if (k >= A.kf[b] && k < A.kp[b] && k < KD[b]) { const yrs = (k - A.kf[b]) / 12; live++; c2 += 8 * yrs; c3 += 2 * yrs * yrs; }
+    A.nLive[i] = live; A.cost2[i] = c2; A.cost3[i] = c3; A.dist[i] = x * x + y * y + z * z; A.near[nAlive++] = i;
+    spare -= live * 2;
+  }
+  const near = A.near.subarray(0, nAlive).sort((a, b) => A.dist[a] - A.dist[b]);
+  let lv = top;
+  for (let q = 0; q < nAlive; q++) {
+    const i = near[q];
+    const c1 = A.nLive[i] * 4, c2 = c1 + A.cost2[i], c3 = c2 + A.cost3[i];
+    if (lv === 3 && c3 > spare * 0.5) lv = 2;
+    if (lv === 2 && c2 > spare * 0.7) lv = 1;
+    if (lv === 1 && c1 > spare) lv = 0;
+    A.lvl[i] = lv;
+    spare -= lv === 3 ? c3 : lv === 2 ? c2 : lv === 1 ? c1 : 0;
+  }
   for (let i = 0; i < d.trees.length; i++) {
     if (d.alive[i][k] !== 1) continue;
     const t = d.trees[i];
     const tx = t.x ?? t.col * within, tz = t.z ?? t.row * between;
+    const level = A.lvl[i], nSeg = level === 0 ? 1 : 3;
     // Live branches are stretched so the longest reaches CABALA's crown radius, so crowns meet when the model's canopy closes.
     let maxReach = 0;
     for (let b = A.start[i]; b < A.start[i + 1]; b++) {
@@ -702,7 +877,8 @@ function updateBranches(k) {
       const live = k < KD[b];
       let len, diam;
       if (live) {
-        len = liveLength(A, i, k, A.pos[b], A.sinA[b], A.fr[b]) * reachScale;
+        const full = Math.min(Math.floor((k - A.kf[b]) / 12), A.yearStart[b + 1] - A.yearStart[b]);
+        len = Math.max(full > 0 ? A.yearLen[A.yearStart[b] + full - 1] : 0, liveLength(A, i, k, A.pos[b], A.sinA[b], A.fr[b])) * reachScale;
         diam = branchDiam(A, b, age);
       } else {
         const ageDead = d.age_yr[KD[b]];
@@ -711,70 +887,163 @@ function updateBranches(k) {
       }
       if (live) { A.tmpL[b] = len; A.tmpD[b] = diam; }
       if (len < 0.005) continue;
-      const sa = A.sinA[b];
-      writeInst(branchMesh, nb, tx, A.pos[b], tz, A.ux[b] * sa, A.cosA[b], A.uz[b] * sa, len, Math.max(diam / 2000 * thick, 0.001));
-      if (live) writeColour(branchMesh, nb, 1, 1, 1); else writeColour(branchMesh, nb, 0.72, 0.68, 0.62);
-      nb++;
+      if (nb >= woodCap) continue;
+      // Wood: two tapered pieces and a tip, along the branch curve
+      branchCurve(A, b, tx, tz, len, (live ? age : d.age_yr[KD[b]]) - d.age_yr[A.kf[b]], level === 0);
+      let r = Math.max(diam / 2000 * thick, 0.001);
+      const cr = live ? 1 : 0.72, cg = live ? 1 : 0.68, cb = live ? 1 : 0.62;
+      for (let g = 0; g < nSeg; g++) {
+        const o = g * 3, im = g < nSeg - 1 ? branchSegMesh : branchMesh, idx = g < nSeg - 1 ? ns++ : nb++;
+        writeInst(im, idx, cvO[o], cvO[o + 1], cvO[o + 2], cvD[o], cvD[o + 1], cvD[o + 2], cvL[g], r);
+        writeColour(im, idx, cr, cg, cb);
+        r *= SEG_TAPER;
+      }
     }
     // Pipe-model leaf area per branch = foliage k x diameter^2.
     // All foliage sits on the live branches: the leader's share is spread over them in proportion to diameter^2.
-    // Each live branch carries needle tufts: three along it and one on each of two side branchlets.
-    // What those slim tufts cannot hold goes into a heavier tuft at the branch base.
-    // Tufts are drawn at the tree's foliage density; small seeded jitter breaks up the pattern.
+    // Each live branch is given side shoots of order 2 and 3, and its leaf area is drawn as needle tubes on the outer end of every shoot.
     crownColour(i, k, col);
     const fk = FOL.k[i][k];
     const cl = Math.min(d.lc[i][k], d.ht[i][k]) / 100, cwr = d.cw[i][k] / 200;
-    const lad = Math.max(LAD, (d.la[i][k] / 100) / (CROWN_FILL * Math.PI * cwr * cwr * cl / 3));
     let d2Sum = 0;
     for (let b = A.start[i]; b < A.start[i + 1]; b++) if (A.tmpL[b] >= 0.02) d2Sum += A.tmpD[b] * A.tmpD[b];
     const branchLA = fk * d2Sum, share = branchLA > 0 ? (branchLA + FOL.lead[i][k]) / branchLA : 0;
+    // Growth pass for a tree drawn with side shoots: branches take their space, then side shoots grow in order of age and vigour until they touch
+    let nS2 = 0, bl = 0, nOwner = 0;
+    if (level > 1) {
+      hbHead.fill(-1); hbN = 0;
+      for (let b = A.start[i]; b < A.start[i + 1] && bl < BL_MAX; b++) {
+        const len = A.tmpL[b];
+        if (len < 0.02) continue;
+        const bAge = Math.max(age - d.age_yr[A.kf[b]], 0.1);
+        branchCurve(A, b, tx, tz, len, bAge, false);
+        for (let g = 0; g < 3; g++) hbAddShoot(cvO[g * 3], cvO[g * 3 + 1], cvO[g * 3 + 2], cvD[g * 3], cvD[g * 3 + 1], cvD[g * 3 + 2], cvL[g], rTube[1], bl);
+        const full = fillYears(A, b, k, len, reachScale), nY = full + 1;
+        s2First[bl] = nS2;
+        for (let j = 1; j <= full; j++) {
+          if (yrC[j] - yrC[j - 1] < MIN_EXT) continue;
+          const s2 = yrC[j], c2 = clusterCount(CLUSTER_MEAN[0], hash(b, j, 6));
+          const g = s2 < cvS[1] ? 0 : s2 < cvS[2] ? 1 : 2, go = g * 3, at2 = s2 - cvS[g];
+          let cls2 = 0;
+          for (let c = 0; c < c2 && nS2 < S2_MAX; c++) {
+            const q = j * 13 + c;
+            if (c > 0) cls2 = nextVigour(cls2, hash(b, q, 7));
+            const rv = ratio * VIG[cls2];
+            let l2 = 0, last2 = j;
+            for (let u = j + 1; u <= nY; u++) {
+              const ext = rv * (yrC[u] - yrC[u - 1]);
+              if (ext < MIN_EXT && u < nY) break;
+              l2 += ext; last2 = u;
+            }
+            if (l2 < MIN_SIDE) continue;
+            sideDir(cvD[go], cvD[go + 1], cvD[go + 2], 2 * Math.PI * (hash(b, j, 14) + c / c2) + WHORL_JITTER * (2 * hash(b, q, 8) - 1), _sd);
+            const o = nS2 * 3;
+            s2O[o] = cvO[go] + cvD[go] * at2; s2O[o + 1] = cvO[go + 1] + cvD[go + 1] * at2; s2O[o + 2] = cvO[go + 2] + cvD[go + 2] * at2;
+            s2D[o] = _sd[0]; s2D[o + 1] = _sd[1]; s2D[o + 2] = _sd[2];
+            s2L[nS2] = l2; s2Rv[nS2] = rv; s2J[nS2] = j * 16 + c; s2Last[nS2] = last2; s2Bl[nS2] = bl; s2Key[nS2] = (A.kf[b] + 12 * j) * 8 + cls2; s2Ord[nS2] = nS2;
+            nS2++;
+          }
+        }
+        A.tmpI[b] = bl++;
+      }
+      s2First[bl] = nS2;
+      const order = s2Ord.subarray(0, nS2).sort((p, q) => s2Key[p] - s2Key[q]);
+      for (let n = 0; n < nS2; n++) {
+        const q = order[n], o = q * 3;
+        s2L[q] = hbGrow(s2O[o], s2O[o + 1], s2O[o + 2], s2D[o], s2D[o + 1], s2D[o + 2], s2L[q], rTube[2], s2Bl[q], keep, HB_START[2]);
+        hbAddShoot(s2O[o], s2O[o + 1], s2O[o + 2], s2D[o], s2D[o + 1], s2D[o + 2], s2L[q], rTube[2], BL_MAX + q);
+      }
+      nOwner = BL_MAX + nS2;
+    }
     for (let b = A.start[i]; b < A.start[i + 1]; b++) {
       const len = A.tmpL[b];
       if (len < 0.02) continue;
-      const sa = A.sinA[b], ux = A.ux[b], uz = A.uz[b], dy = A.cosA[b], y0 = A.pos[b];
-      const laTuft = fk * A.tmpD[b] * A.tmpD[b] * share / TUFTS.length;
-      let excess = 0;
-      for (let j = 0; j < TUFTS.length; j++) {
-        const T = TUFTS[j], jit = hash(b, j, 3) - 0.5;
-        let px = tx, py = y0, pz = tz, dx = ux * sa, dz = uz * sa;
-        if (T.side !== 0) {
-          const ox = len * T.from, c = Math.cos(T.side), s = Math.sin(T.side);
-          px += dx * ox; py += dy * ox; pz += dz * ox;
-          dx = (ux * c - uz * s) * sa; dz = (uz * c + ux * s) * sa;
-          writeInst(branchMesh, nb, px, py, pz, dx, dy, dz, len * T.twig, Math.max(A.tmpD[b] * 0.4 / 2000 * thick, 0.001));
+      // Shoots of this branch: its three pieces, then its side shoots. axF is the outer share of each shoot that carries needles.
+      const bAge = Math.max(age - d.age_yr[A.kf[b]], 0.1);
+      branchCurve(A, b, tx, tz, len, bAge, level === 0);
+      const depth = Math.max(A.htMax[i][k] - A.pos[b], 0) * 100;
+      needleZone(1, bAge, depth);
+      const zone = len * _nz[0], laMain = zone * LA_PER_M[1] * _nz[1];
+      let na = nSeg, laSide = 0;
+      for (let o = 0; o < 9; o++) { axO[o] = cvO[o]; axD[o] = cvD[o]; }
+      for (let g = 0; g < nSeg; g++) { axL[g] = cvL[g]; axOrd[g] = 1; }
+      // Side shoots from the growth pass, at the length each reached; third-order shoots grow from them by the same rule and stop on touch
+      if (level > 1 && A.tmpI[b] < BL_MAX) {
+        const myBl = A.tmpI[b], full = fillYears(A, b, k, len, reachScale), nY = full + 1;
+        for (let q = s2First[myBl]; q < s2First[myBl + 1] && na < AX_MAX; q++) {
+          const l2 = s2L[q];
+          if (l2 < MIN_SIDE) continue;
+          const j = s2J[q] >> 4, rv = s2Rv[q], last2 = s2Last[q], o2 = q * 3, a2 = na * 3, d2x = s2D[o2], d2y = s2D[o2 + 1], d2z = s2D[o2 + 2];
+          axO[a2] = s2O[o2]; axO[a2 + 1] = s2O[o2 + 1]; axO[a2 + 2] = s2O[o2 + 2];
+          axD[a2] = d2x; axD[a2 + 1] = d2y; axD[a2 + 2] = d2z; axL[na] = l2; axOrd[na] = 2;
+          needleZone(2, Math.max((k - A.kf[b]) / 12 - j, 0.1), depth);
+          axF[na] = _nz[0]; laSide += l2 * _nz[0] * LA_PER_M[2] * _nz[1];
+          na++;
+          // The side shoot's length at the end of each year, held at the length where it stopped
+          yrS[j] = 0;
+          for (let u = j + 1; u <= last2; u++) yrS[u] = Math.min(rv * (yrC[u] - yrC[j]), l2);
+          for (let u = j + 1; u < last2 && level > 2; u++) {
+            if (yrS[u] - yrS[u - 1] < MIN_EXT) continue;
+            const s3 = yrS[u], seed = (s2J[q] * 31 + u), c3 = clusterCount(CLUSTER_MEAN[1], hash(b, seed, 10));
+            let cls3 = 0;
+            for (let e = 0; e < c3 && na < AX_MAX; e++) {
+              const w = seed * 7 + e;
+              if (e > 0) cls3 = nextVigour(cls3, hash(b, w, 11));
+              const rv3 = ratio * VIG[cls3];
+              let l3 = 0;
+              for (let v = u + 1; v <= last2; v++) {
+                const ext = rv3 * (yrS[v] - yrS[v - 1]);
+                if (ext < MIN_EXT && v < nY) break;
+                l3 += ext;
+              }
+              if (l3 < MIN_SIDE) continue;
+              const a3 = na * 3;
+              sideDir(d2x, d2y, d2z, 2 * Math.PI * (hash(b, seed, 15) + e / c3) + WHORL_JITTER * (2 * hash(b, w, 12) - 1), _sd);
+              const x3 = axO[a2] + d2x * s3, y3 = axO[a2 + 1] + d2y * s3, z3 = axO[a2 + 2] + d2z * s3;
+              l3 = hbGrow(x3, y3, z3, _sd[0], _sd[1], _sd[2], l3, rTube[3], BL_MAX + q, keep, HB_START[3]);
+              if (l3 < MIN_SIDE) continue;
+              hbAddShoot(x3, y3, z3, _sd[0], _sd[1], _sd[2], l3, rTube[3], nOwner++);
+              axO[a3] = x3; axO[a3 + 1] = y3; axO[a3 + 2] = z3;
+              axD[a3] = _sd[0]; axD[a3 + 1] = _sd[1]; axD[a3 + 2] = _sd[2]; axL[na] = l3; axOrd[na] = 3;
+              needleZone(3, Math.max((k - A.kf[b]) / 12 - u, 0.1), depth);
+              axF[na] = _nz[0]; laSide += l3 * _nz[0] * LA_PER_M[3] * _nz[1];
+              na++;
+            }
+          }
+        }
+      }
+      // Leaf area fills the branch's own needle zone first, then the side shoots. Less than the branch zone shortens it from the inside.
+      // Leaf area the drawn shoots cannot hold runs further in along the branch, standing for side shoots not drawn; any left after that fattens the tubes.
+      const la = fk * A.tmpD[b] * A.tmpD[b] * share;
+      const fs = laSide > 0 ? Math.min(1, Math.max(0, (la - laMain) / laSide)) : 0;
+      const inward = Math.min(len - zone, Math.max(0, la - laMain - laSide) / LA_PER_M[2]);
+      const fat = Math.min(TUBE_FAT, Math.max(1, Math.sqrt(la / Math.max(laMain + laSide + inward * LA_PER_M[2], 1e-6)))), bare = len - inward - zone * Math.min(1, la / Math.max(laMain, 1e-6));
+      for (let g = 0; g < nSeg; g++) axF[g] = Math.min(1, Math.max(0, (cvS[g + 1] - bare) / cvL[g]));
+      for (let a = 0; a < na; a++) {
+        const o = a * 3, L = axL[a];
+        if (a >= nSeg && nb < woodCap) {
+          writeInst(branchMesh, nb, axO[o], axO[o + 1], axO[o + 2], axD[o], axD[o + 1], axD[o + 2], L, Math.max(A.tmpD[b] * (axOrd[a] === 2 ? 0.4 : 0.2) * Math.sqrt(L / len) / 2000 * thick, 0.0015));
           writeColour(branchMesh, nb, 1, 1, 1);
           nb++;
         }
-        // Tuft length grows with its leaf area: the length a slim tuft (radius TUFT_MAX_R x length) needs, from its base length up to TUFT_MAX_LEN of the branch.
-        // The tuft is slid back along the branch so it ends at the branch tip at most.
-        const vol = laTuft / lad, lNeed = Math.cbrt(3 * vol / (Math.PI * TUFT_MAX_R * TUFT_MAX_R));
-        const lt = Math.min(Math.max(len * T.len, lNeed), len * TUFT_MAX_LEN) * (1 + 0.2 * jit);
-        const at = Math.max(Math.min(len * (T.at + 0.06 * jit), len * (T.side !== 0 ? T.twig + 0.3 : 1) - lt), 0);
-        const rFull = Math.sqrt(3 * vol / (Math.PI * lt)), r = Math.min(rFull, TUFT_MAX_R * lt);
-        excess += Math.PI * (rFull * rFull - r * r) * lt / 3;
-        writeInst(leafMesh, nf, px + dx * at, py + dy * at, pz + dz * at, dx, dy, dz, lt, r);
-        writeColour(leafMesh, nf, col.r, col.g, col.b);
-        nf++;
-      }
-      // Base tuft: holds the branch's excess, from near the stem out to at most BASE_TUFT_LEN of the branch, up to BASE_TUFT_R as wide as it is long.
-      if (excess > 0) {
-        const lb = Math.min(Math.max(Math.cbrt(3 * excess / (Math.PI * BASE_TUFT_R * BASE_TUFT_R)), 0.15 * len), BASE_TUFT_LEN * len);
-        const rb = Math.min(Math.sqrt(3 * excess / (Math.PI * lb)), BASE_TUFT_R * lb), a0 = 0.03 * len;
-        writeInst(leafMesh, nf, tx + ux * sa * a0, y0 + dy * a0, tz + uz * sa * a0, ux * sa, dy, uz * sa, lb, rb);
+        const past = a < nSeg - 1 ? 0.04 * L : fwd[axOrd[a]], lt = axF[a] * (a >= nSeg ? fs : 1) * L + past, at = L + past - lt;
+        if (lt - past < 0.03 || nf >= leafCap) continue;
+        writeInst(leafMesh, nf, axO[o] + axD[o] * at, axO[o + 1] + axD[o + 1] * at, axO[o + 2] + axD[o + 2] * at, axD[o], axD[o + 1], axD[o + 2], lt, NEEDLE_LEN[axOrd[a]] * sinNeedle * fat);
         writeColour(leafMesh, nf, col.r, col.g, col.b);
         nf++;
       }
     }
     // A tree with no live branch (below breast height, or every branch dead) carries its whole leaf area on the stem, as seedling needles.
-    // Drawn as needle tufts in STEM_LEVELS whorls from crown base to tree top, STEM_TUFTS per whorl, angled out and up from the stem.
-    // Each tuft reaches STEM_FOLIAGE_R of the crown radius at its height (narrowing to the top) and holds an equal share.
+    // Drawn as needle tubes in STEM_LEVELS whorls from crown base to tree top, STEM_TUFTS per whorl, angled out and up from the stem.
+    // Each tube reaches at most STEM_FOLIAGE_R of the crown radius at its height (narrowing to the top) and holds an equal share of the leaf area.
     if (branchLA <= 0 && cl > 0.05) {
-      const top = A.htMax[i][k], vTuft = (d.la[i][k] / 100) / lad / (STEM_LEVELS * STEM_TUFTS);
+      const top = A.htMax[i][k], mTuft = (d.la[i][k] / 100) / LA_PER_M[0] / (STEM_LEVELS * STEM_TUFTS);
       for (let lv = 0; lv < STEM_LEVELS; lv++) {
         const f = (lv + 0.5) / STEM_LEVELS, y = top - cl + cl * f;
-        const lt = Math.max(STEM_FOLIAGE_R * cwr * (1 - f), 0.08);
-        const r = Math.min(Math.sqrt(3 * vTuft / (Math.PI * lt)), 0.3 * lt);
+        const lt = Math.max(Math.min(mTuft, STEM_FOLIAGE_R * cwr * (1 - f)), 0.06);
+        const r = NEEDLE_LEN[0] * sinNeedle * Math.min(1, Math.max(0.35, Math.sqrt(mTuft / lt)));
         for (let j = 0; j < STEM_TUFTS; j++) {
+          if (nf >= leafCap) continue;
           const az = (lv * 137.5 + j * 360 / STEM_TUFTS) * Math.PI / 180 + (hash(i, lv, j) - 0.5) * 0.6;
           writeInst(leafMesh, nf, tx, y, tz, Math.cos(az) * 0.87, 0.5, Math.sin(az) * 0.87, lt, r);
           writeColour(leafMesh, nf, col.r, col.g, col.b);
@@ -784,6 +1053,7 @@ function updateBranches(k) {
     }
   }
   flush(branchMesh, nb);
+  flush(branchSegMesh, ns);
   flush(leafMesh, nf);
 }
 
@@ -996,7 +1266,7 @@ function updateRoots(k) {
 }
 
 function hideBranchesAndRoots(showBranches, showRoots) {
-  if (branchMesh && !showBranches) { flush(branchMesh, 0); flush(leafMesh, 0); }
+  if (branchMesh && !showBranches) { flush(branchMesh, 0); flush(branchSegMesh, 0); flush(leafMesh, 0); }
   if (rootSegMesh && !showRoots) { flush(rootSegMesh, 0); flush(rootTipMesh, 0); fineRootLines.geometry.setDrawRange(0, 0); }
 }
 
@@ -1045,7 +1315,7 @@ function render(k) {
         const th = d.thin[i][k] === 1;
         setMatrix(th ? thinTrunks : deadTrunks, i, x, 0, z, r, Math.max(ht, 0.05), r);
         setMatrix(th ? thinCrowns : deadCrowns, i, x, ht - lc / 2, z, cw / 2, Math.max(lc / 2, 0.1), cw / 2);
-        if (!th) { const dc = DEAD_COL[t.death]; deadTrunks.setColorAt(i, dc); deadCrowns.setColorAt(i, dc); }
+        if (!th) { const dc = DEAD_COL[t.death === "drought" ? "drought" : "starvation"]; deadTrunks.setColorAt(i, dc); deadCrowns.setColorAt(i, dc); }
       }
     }
   }
@@ -1094,6 +1364,7 @@ function render(k) {
   const dq = alive ? Math.sqrt(sumD2 / alive) : 0;
   el("stats").innerHTML = "<div class=\"rows\"><span>Alive</span><span>" + alive + "</span><span>Dead</span><span>" + dead + "</span><span>Thinned</span><span>" + thinned + "</span><span>MTH</span><span>" + mth.toFixed(1) + "</span><span>BA</span><span>" + sumBA.toFixed(1) + "</span><span>Dq</span><span>" + dq.toFixed(1) + "</span></div>";
   drawViolins(k);
+  drawStocking(k);
   drawLogs(k);
   hideBranchesAndRoots(showBranches, showRoots);
   if (showBranches) updateBranches(k);
@@ -1152,7 +1423,7 @@ el("play").addEventListener("click", () => {
   el("play").textContent = playing ? "Pause" : "Play";
 });
 el("month").addEventListener("input", (e) => { month = parseInt(e.target.value, 10); });
-["thick", "bthick", "ghost", "colour", "mortality"].forEach((id) => el(id).addEventListener("input", () => { rendered = -1; }));
+["thick", "bthick", "ghost", "colour", "mortality", "hd-detail", "hd-ratio", "hd-angle", "hd-overlap"].forEach((id) => el(id).addEventListener("input", () => { rendered = -1; }));
 el("show-branches").addEventListener("change", () => { rendered = -1; });
 el("show-crown").addEventListener("change", () => { rendered = -1; });
 el("show-shadows").addEventListener("change", (e) => { sun.castShadow = e.target.checked; });
@@ -1167,6 +1438,10 @@ el("show-roots").addEventListener("change", (e) => {
   rendered = -1;
 });
 el("thick").addEventListener("input", (e) => { el("thick-label").textContent = "x" + e.target.value; });
+controls.addEventListener("end", () => { rendered = -1; });
+el("hd-ratio").addEventListener("input", (e) => { el("hd-ratio-label").textContent = "x" + e.target.value; });
+el("hd-overlap").addEventListener("input", (e) => { el("hd-overlap-label").textContent = e.target.value + "%"; });
+el("hd-angle").addEventListener("input", (e) => { el("hd-angle-label").textContent = e.target.value + "\u00b0"; });
 el("bthick").addEventListener("input", (e) => { el("bthick-label").textContent = "x" + e.target.value; });
 el("cam-iso").addEventListener("click", () => { if (data) setCamera("iso"); });
 el("cam-top").addEventListener("click", () => { if (data) setCamera("top"); });
@@ -1278,31 +1553,34 @@ function aliveValues(d, k, key, scale) {
   return out;
 }
 
+const VIOLIN_MAX_AGE = 30;
+const START_AGE = 25;
+
 function buildViolins(d) {
   const m = d.dates.length;
   let ks = [];
   if (m > 40) {
-    const first = Math.ceil(d.age_yr[0]), last = Math.floor(d.age_yr[m - 1]);
+    const first = Math.ceil(d.age_yr[0]), last = Math.min(VIOLIN_MAX_AGE, Math.floor(d.age_yr[m - 1]));
     for (let a = first; a <= last; a++) {
       let best = 0;
       for (let k = 1; k < m; k++) if (Math.abs(d.age_yr[k] - a) < Math.abs(d.age_yr[best] - a)) best = k;
       if (!ks.includes(best)) ks.push(best);
     }
   } else {
-    ks = d.dates.map((_, k) => k);
+    ks = d.dates.map((_, k) => k).filter((k) => d.age_yr[k] <= VIOLIN_MAX_AGE);
   }
   let dbhMax = 1, htMax = 1;
   for (let i = 0; i < d.trees.length; i++) {
-    for (let k = 0; k < m; k++) {
+    for (let k = 0; k < m && d.age_yr[k] <= VIOLIN_MAX_AGE; k++) {
       if (d.dbh[i][k] / 10 > dbhMax) dbhMax = d.dbh[i][k] / 10;
       if (d.ht[i][k] / 100 > htMax) htMax = d.ht[i][k] / 100;
     }
   }
   if (d.psp) {
-    d.psp.dbh.q.forEach((r) => { dbhMax = Math.max(dbhMax, r[4]); });
-    d.psp.ht.q.forEach((r) => { htMax = Math.max(htMax, r[4]); });
+    d.psp.dbh.q.forEach((r, j) => { if (d.psp.dbh.age[j] <= VIOLIN_MAX_AGE) dbhMax = Math.max(dbhMax, r[4]); });
+    d.psp.ht.q.forEach((r, j) => { if (d.psp.ht.age[j] <= VIOLIN_MAX_AGE) htMax = Math.max(htMax, r[4]); });
   }
-  violinRange = { dbh: dbhMax * 1.05, ht: htMax * 1.05, ageMin: d.age_yr[0], ageMax: d.age_yr[m - 1] };
+  violinRange = { dbh: dbhMax * 1.05, ht: htMax * 1.05, ageMin: d.age_yr[0], ageMax: Math.min(VIOLIN_MAX_AGE, d.age_yr[m - 1]) };
   violinSets.dbh = ks.map((k) => ({ age: d.age_yr[k], dens: kde(aliveValues(d, k, "dbh", 10), violinRange.dbh, 40) }));
   violinSets.ht = ks.map((k) => ({ age: d.age_yr[k], dens: kde(aliveValues(d, k, "ht", 100), violinRange.ht, 40) }));
 }
@@ -1341,6 +1619,10 @@ function drawViolin(canvas, sets, current, label, hi, psp) {
     ctx.fill();
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
   };
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(L - 14, 0, W - L - R + 28, H - B);
+  ctx.clip();
   sets.forEach((set) => draw(set, "rgba(70,130,180,0.45)", null));
   ctx.strokeStyle = "#d9822b";
   ctx.lineWidth = 1;
@@ -1367,8 +1649,64 @@ function drawViolin(canvas, sets, current, label, hi, psp) {
       ctx.stroke();
       ctx.fillRect(x - 2, Y(r[3]), 4, Y(r[1]) - Y(r[3]));
     });
+  }
+  ctx.restore();
+  if (psp) {
     ctx.textAlign = "right";
     ctx.fillText("Measured median, 25-75%, 5-95%", W - R, 10);
+  }
+}
+
+// Stocking against age: the stand's stems/ha, the current month, and the measured plot where there is one
+function drawStocking(k) {
+  const d = data, canvas = el("vc-sph"), ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, L = 30, R = 6, T = 14, B = 16;
+  const meas = d.psp && d.psp.sph;
+  let hi = 0;
+  d.stand_sph.forEach((v, j) => { if (d.age_yr[j] <= violinRange.ageMax) hi = Math.max(hi, v); });
+  if (meas) meas.n.forEach((v, j) => { if (meas.age[j] <= violinRange.ageMax) hi = Math.max(hi, v); });
+  hi *= 1.05;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#1f2933";
+  ctx.font = "10px sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("Stems/ha", L, 10);
+  const span = Math.max(violinRange.ageMax - violinRange.ageMin, 1);
+  const X = (age) => L + (age - violinRange.ageMin) / span * (W - L - R);
+  const Y = (v) => H - B - v / hi * (H - B - T);
+  ctx.strokeStyle = "#cfd5dc";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(L, T);
+  ctx.lineTo(L, H - B);
+  ctx.lineTo(W - R, H - B);
+  ctx.stroke();
+  ctx.textAlign = "right";
+  for (let t = 0; t <= 4; t++) { const v = hi * t / 4; ctx.fillText(v.toFixed(0), L - 3, Y(v) + 3); }
+  ctx.textAlign = "center";
+  const step = span > 12 ? 5 : 1;
+  for (let a = Math.ceil(violinRange.ageMin / step) * step; a <= violinRange.ageMax; a += step) ctx.fillText(a, X(a), H - 3);
+  ctx.strokeStyle = "#5b6b7a";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  d.stand_sph.forEach((v, j) => { if (d.age_yr[j] > violinRange.ageMax) return; if (j === 0) ctx.moveTo(X(d.age_yr[j]), Y(v)); else ctx.lineTo(X(d.age_yr[j]), Y(v)); });
+  ctx.stroke();
+  if (meas) {
+    ctx.strokeStyle = MEASURED_COL;
+    ctx.fillStyle = MEASURED_COL;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    meas.age.forEach((a, j) => { if (j === 0) ctx.moveTo(X(a), Y(meas.n[j])); else ctx.lineTo(X(a), Y(meas.n[j])); });
+    ctx.stroke();
+    meas.age.forEach((a, j) => { ctx.beginPath(); ctx.arc(X(a), Y(meas.n[j]), 2.2, 0, 2 * Math.PI); ctx.fill(); });
+    ctx.textAlign = "right";
+    ctx.fillText("Measured", W - R, 10);
+  }
+  if (d.age_yr[k] <= violinRange.ageMax) {
+    ctx.fillStyle = "#d9822b";
+    ctx.beginPath();
+    ctx.arc(X(d.age_yr[k]), Y(d.stand_sph[k]), 3.5, 0, 2 * Math.PI);
+    ctx.fill();
   }
 }
 
