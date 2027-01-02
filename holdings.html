@@ -320,6 +320,29 @@
     }
     .list-range-btn.active { background: var(--accent); border-color: var(--accent); color: var(--bg); }
     .list-range-btn:hover:not(.active) { color: var(--text); border-color: var(--muted); }
+    .group-bar { display: flex; gap: 4px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+    .group-bar-label {
+      font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted);
+      letter-spacing: 0.12em; text-transform: uppercase; margin-right: 6px;
+    }
+    .group-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 76px 180px 86px 200px;
+      padding: 10px 16px;
+      background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .group-row:hover { background: rgba(255,255,255,0.06); }
+    .group-row > * { padding: 0 6px; }
+    .group-caret { font-size: 10px; color: var(--muted); text-align: center; padding-left: 0 !important; }
+    .group-name { font-size: 13px; font-weight: 600; color: var(--text); }
+    .group-count { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--muted); margin-top: 1px; }
+    @media (max-width: 1000px) { .group-row { grid-template-columns: 40px 1fr 72px 140px 78px 160px; } }
+    @media (max-width: 720px) { .group-row { grid-template-columns: 36px 1fr 68px 68px 130px; } }
+    @media (max-width: 480px) { .group-row { grid-template-columns: 30px 1fr 62px 58px 110px; padding: 8px; } }
     .index-chart-wrap {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -359,7 +382,7 @@
   <a href="index.html" class="back-link">← UNIT PRICES</a>
   <div class="header-title">
     <h1>High Growth Holdings</h1>
-    <div class="subtitle">Portfolio as at 30 Sep 2025 · NZ Disclose Register FND46936</div>
+    <div class="subtitle">Portfolio as at 30 Sep 2026 · NZ Disclose Register FND46936</div>
   </div>
   <div class="status-bar">
     prices updated <span class="accent" id="updated-date">—</span>
@@ -382,6 +405,13 @@
   </div>
   <div class="index-chart-wrap">
     <canvas id="index-chart"></canvas>
+  </div>
+  <div class="group-bar">
+    <span class="group-bar-label">Group</span>
+    <button class="list-range-btn group-btn active" data-group="">None</button>
+    <button class="list-range-btn group-btn" data-group="sector">Sector</button>
+    <button class="list-range-btn group-btn" data-group="industry">Industry</button>
+    <button class="list-range-btn group-btn" data-group="country">Country</button>
   </div>
   <div class="table-wrap">
     <div class="col-header">
@@ -435,9 +465,13 @@ let modalActiveDays = 252;
 let modalIdx = -1;
 let modalChart = null;
 let indexChart = null;
+const rowEls = [];
+const lastRets = [];
+let groupBy = '';
+let groups = [];
+const collapsed = new Set();
 
 function buildRows() {
-  const frag = document.createDocumentFragment();
   HOLDINGS.forEach((h, i) => {
     const row = document.createElement('div');
     row.className = 'holding-row';
@@ -453,14 +487,75 @@ function buildRows() {
       `<div class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${barW}%"></div></div></div>` +
       `<div class="ret-cell na" id="ret${i}">n/a</div>` +
       `<div class="chart-cell" id="cc${i}"><canvas id="cv${i}" height="44"></canvas><div class="date-label" id="dt${i}"></div></div>`;
-    frag.appendChild(row);
+    rowEls[i] = row;
   });
-  document.getElementById('holdings-list').appendChild(frag);
+  renderList();
 }
 
-document.querySelectorAll('.list-range-btn').forEach(btn => {
+// Rows are moved, not rebuilt, so their sparklines survive regrouping.
+function renderList() {
+  const list = document.getElementById('holdings-list');
+  list.textContent = '';
+  if (!groupBy) {
+    groups = [];
+    rowEls.forEach(r => { r.style.display = ''; list.appendChild(r); });
+    return;
+  }
+  const byName = {};
+  HOLDINGS.forEach((h, i) => {
+    const name = h[groupBy] || 'Other';
+    (byName[name] = byName[name] || { name, idx: [], weight: 0 }).idx.push(i);
+    byName[name].weight += h.weight;
+  });
+  groups = Object.values(byName).sort((a, b) => b.weight - a.weight);
+  const maxW = groups[0].weight;
+  groups.forEach((g, k) => {
+    const key = groupBy + ':' + g.name;
+    const isClosed = collapsed.has(key);
+    const head = document.createElement('div');
+    head.className = 'group-row';
+    head.innerHTML =
+      `<div class="group-caret">${isClosed ? '▸' : '▾'}</div>` +
+      `<div class="name-cell"><div class="group-name">${g.name}</div>` +
+        `<div class="group-count">${g.idx.length} holding${g.idx.length === 1 ? '' : 's'}</div></div>` +
+      `<div class="weight-pct">${g.weight.toFixed(2)}%</div>` +
+      `<div class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${(g.weight / maxW * 100).toFixed(2)}%"></div></div></div>` +
+      `<div class="ret-cell na" id="gret${k}">n/a</div>` +
+      `<div></div>`;
+    head.onclick = () => {
+      collapsed.has(key) ? collapsed.delete(key) : collapsed.add(key);
+      renderList();
+    };
+    list.appendChild(head);
+    g.idx.forEach(i => { rowEls[i].style.display = isClosed ? 'none' : ''; list.appendChild(rowEls[i]); });
+  });
+  updateGroupReturns();
+}
+
+function updateGroupReturns() {
+  groups.forEach((g, k) => {
+    let s = 0, w = 0;
+    g.idx.forEach(i => { if (lastRets[i] != null) { s += lastRets[i] * HOLDINGS[i].weight; w += HOLDINGS[i].weight; } });
+    const el = document.getElementById('gret' + k);
+    if (!el || w === 0) return;
+    const r = s / w;
+    el.textContent = (r >= 0 ? '+' : '') + r.toFixed(1) + '%';
+    el.className = 'ret-cell ' + (r >= 0 ? 'up' : 'down');
+  });
+}
+
+document.querySelectorAll('.group-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.list-range-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.group-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    groupBy = btn.dataset.group;
+    renderList();
+  });
+});
+
+document.querySelectorAll('.list-range-btn:not(.group-btn)').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.list-range-btn:not(.group-btn)').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     activeListDays = parseInt(btn.dataset.days);
     redrawAll();
@@ -481,10 +576,12 @@ function redrawAll() {
     if (!s || s.closes.length < 2) {
       retEl.textContent = 'n/a';
       retEl.className = 'ret-cell na';
+      lastRets[i] = null;
       continue;
     }
     const closes = s.closes;
     const ret = (closes[closes.length - 1] - closes[0]) / closes[0] * 100;
+    lastRets[i] = ret;
     const isUp = ret >= 0;
     retEl.textContent = (isUp ? '+' : '') + ret.toFixed(1) + '%';
     retEl.className = 'ret-cell ' + (isUp ? 'up' : 'down');
@@ -494,6 +591,7 @@ function redrawAll() {
     wSum += ret * HOLDINGS[i].weight;
     wTotal += HOLDINGS[i].weight;
   }
+  updateGroupReturns();
   updateWeightedReturn(wSum, wTotal);
 }
 
